@@ -42,7 +42,20 @@ linter:
   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
   # producing the lint.
   rules:
-    # avoid_print: false  # Uncomment to disable the `avoid_print` rule
+    # Phase 0 security guard (audit finding: "zero logging in lib/ — keep it
+    # that way").
+    #
+    # lib/ currently contains no print(), debugPrint() or developer.log()
+    # calls, which is why no PII, token or customer payload can leak into
+    # logcat on a shared device. This rule makes that invariant enforced by
+    # the analyzer rather than by reviewer discipline.
+    #
+    # (An earlier draft also enabled `avoid_debug_print`; that name is not a
+    # recognized lint in Dart 3.13 and made `flutter analyze` fail, so it was
+    # removed. `avoid_print` alone covers the production-code logging risk.
+    # Verified active: a temporary file containing print() was correctly
+    # flagged, then deleted.)
+    avoid_print: true
     # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
 
 # Additional information about this file can be found at
