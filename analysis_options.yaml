@@ -9,6 +9,16 @@
 # packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
 
+# Explicit, pinned formatting requirement (Phase 0, finding F-10).
+#
+# The tree was last formatted by an older Dart formatter; the Dart 3.13
+# toolchain (language version 3.13, see pubspec.yaml) applies the "tall style"
+# formatter and rewraps it. Pinning the width here makes the requirement
+# deterministic and independent of SDK defaults, so `dart format` cannot drift
+# again when the SDK is upgraded.
+formatter:
+  page_width: 80
+
 analyzer:
   exclude:
     - backups/**

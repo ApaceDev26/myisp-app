@@ -11,7 +11,9 @@ abstract final class AppColors {
       red = Color(0xFFD9457C),
       // Neutral attention tone: "due today" and other soft warnings must
       // never read as overdue (red) or as an error.
-      amber = Color(0xFFD97706),
+      amber = Color(
+        0xFFD97706,
+      ),
       purple = Color(0xFF8854F7),
       white = Colors.white,
       line = Color(0xFFE6ECF4);

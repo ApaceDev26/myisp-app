@@ -60,7 +60,10 @@ void main() {
 
   Future<void> selectTab(WidgetTester tester, String label) async {
     await tester.tap(
-      find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -498,11 +501,7 @@ void main() {
   testWidgets('14. multiple invoices are never auto-chosen', (tester) async {
     final state = await pumpSelector(tester, [
       bm.invoice(id: 'inv-a', customerName: 'First Farah'),
-      bm.invoice(
-        id: 'inv-b',
-        customerId: 'c-2',
-        customerName: 'Second Saleh',
-      ),
+      bm.invoice(id: 'inv-b', customerId: 'c-2', customerName: 'Second Saleh'),
     ]);
     // Both collectible invoices are listed and NOTHING navigates until the
     // user explicitly picks one.
@@ -515,29 +514,30 @@ void main() {
     state.dispose();
   });
 
-  testWidgets('15. selecting an invoice opens the existing RecordPaymentScreen', (
-    tester,
-  ) async {
-    final state = await pumpSelector(tester, [
-      bm.invoice(id: 'inv-a', customerName: 'First Farah'),
-      bm.invoice(
-        id: 'inv-b',
-        customerId: 'c-2',
-        customerName: 'Second Saleh',
-      ),
-    ]);
-    await tester.tap(find.text('Second Saleh'));
-    await tester.pumpAndSettle();
-    final form = find.byType(RecordPaymentScreen);
-    expect(form, findsOneWidget);
-    // The authoritative invoice id flows into the verified form — no
-    // duplicated payment mutation logic anywhere in the flow.
-    expect(tester.widget<RecordPaymentScreen>(form).invoiceId, 'inv-b');
-    expect(find.text('Record payment'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-    state.dispose();
-  });
+  testWidgets(
+    '15. selecting an invoice opens the existing RecordPaymentScreen',
+    (tester) async {
+      final state = await pumpSelector(tester, [
+        bm.invoice(id: 'inv-a', customerName: 'First Farah'),
+        bm.invoice(
+          id: 'inv-b',
+          customerId: 'c-2',
+          customerName: 'Second Saleh',
+        ),
+      ]);
+      await tester.tap(find.text('Second Saleh'));
+      await tester.pumpAndSettle();
+      final form = find.byType(RecordPaymentScreen);
+      expect(form, findsOneWidget);
+      // The authoritative invoice id flows into the verified form — no
+      // duplicated payment mutation logic anywhere in the flow.
+      expect(tester.widget<RecordPaymentScreen>(form).invoiceId, 'inv-b');
+      expect(find.text('Record payment'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      state.dispose();
+    },
+  );
 
   // =========================================================================
   // 16–17. Guards: the quick action disappears and the direct selector
@@ -591,10 +591,9 @@ void main() {
   testWidgets('17. payments feature disabled hides the Record Payment action', (
     tester,
   ) async {
-    final context = ispAdminContext(features: {
-      ...allFeatures,
-      'payments': false,
-    });
+    final context = ispAdminContext(
+      features: {...allFeatures, 'payments': false},
+    );
     expect(
       RouteGuard.decideById(context, 'tenant.record_payment').denial,
       AccessDenial.missingFeature,
@@ -662,7 +661,10 @@ void main() {
     tester,
   ) async {
     expect(
-      RouteGuard.decideById(superAdminContext(), 'tenant.record_payment').denial,
+      RouteGuard.decideById(
+        superAdminContext(),
+        'tenant.record_payment',
+      ).denial,
       AccessDenial.missingRole,
     );
     final state = await pumpShell(tester, superAdminContext());
@@ -681,9 +683,7 @@ void main() {
   // =========================================================================
   // 20. More menu: logical groups, only allowed items, no blank groups.
   // =========================================================================
-  testWidgets('20. More drawer groups populated sections only', (
-    tester,
-  ) async {
+  testWidgets('20. More drawer groups populated sections only', (tester) async {
     // Tall surface so the full grouped drawer lays out in one pass.
     narrow(tester, width: 500, height: 1300);
     // ISP admin: every group has at least one allowed item.
@@ -694,11 +694,10 @@ void main() {
     expect(find.text('TEAM'), findsOneWidget);
     expect(find.text('INSIGHTS'), findsOneWidget);
     expect(find.text('ACCOUNT'), findsOneWidget);
-    var tiles =
-        tester
-            .widgetList<ListTile>(find.byType(ListTile))
-            .map((tile) => (tile.title as Text?)?.data)
-            .toList();
+    var tiles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title as Text?)?.data)
+        .toList();
     expect(tiles, contains('Due & Overdue'));
     expect(tiles, contains('Support'));
     expect(tiles, contains('Staff'));
@@ -718,11 +717,10 @@ void main() {
     expect(find.text('TEAM'), findsNothing);
     expect(find.text('INSIGHTS'), findsNothing);
     expect(find.text('ACCOUNT'), findsOneWidget);
-    tiles =
-        tester
-            .widgetList<ListTile>(find.byType(ListTile))
-            .map((tile) => (tile.title as Text?)?.data)
-            .toList();
+    tiles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title as Text?)?.data)
+        .toList();
     expect(tiles, contains('Customers'));
     expect(tiles, contains('Payments'));
     expect(tiles, contains('Profile'));

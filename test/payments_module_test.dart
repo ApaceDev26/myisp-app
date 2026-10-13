@@ -58,7 +58,9 @@ class FakePaymentsSession extends UnconnectedPortalService
   @override
   TenantConfig? get tenant => null;
   @override
-  Map<String, dynamic> get platformBranding => const {'app_name': 'Fixture ISP'};
+  Map<String, dynamic> get platformBranding => const {
+    'app_name': 'Fixture ISP',
+  };
   @override
   Map<String, bool> get features => const {};
   @override
@@ -213,29 +215,28 @@ void main() {
   // Access & security (spec items 1–6).
   // ---------------------------------------------------------------------
   test('1. ISP Admin with a valid tenant can load the payments list', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Alice Rahman', phone: '01711'),
-            customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
-          ]
-          ..paymentRows = [
-            paymentRow(
-              'p1',
-              customerId: 'c1',
-              amount: 40,
-              status: 'successful',
-              createdAt: '2026-09-28T10:00:00Z',
-            ),
-            paymentRow(
-              'p2',
-              customerId: 'c2',
-              amount: 60,
-              status: 'failed',
-              createdAt: '2026-09-27T10:00:00Z',
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c1', name: 'Alice Rahman', phone: '01711'),
+        customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
+      ]
+      ..paymentRows = [
+        paymentRow(
+          'p1',
+          customerId: 'c1',
+          amount: 40,
+          status: 'successful',
+          createdAt: '2026-09-28T10:00:00Z',
+        ),
+        paymentRow(
+          'p2',
+          customerId: 'c2',
+          amount: 60,
+          status: 'failed',
+          createdAt: '2026-09-27T10:00:00Z',
+        ),
+      ];
     await h.login();
     expect(
       RouteGuard.decideById(h.api.userContext, 'tenant.payments').allowed,
@@ -266,10 +267,9 @@ void main() {
   });
 
   test('2. ISP Employee with payments.view can load the list', () async {
-    final h =
-        Harness()
-          ..role = 'isp_employee'
-          ..permissions = const ['payments.view'];
+    final h = Harness()
+      ..role = 'isp_employee'
+      ..permissions = const ['payments.view'];
     await h.login();
     final context = h.api.userContext!;
     expect(context.can('payments.view'), isTrue);
@@ -333,10 +333,9 @@ void main() {
   });
 
   test('5. Missing tenant fails closed with zero payment requests', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..omitTenant = true;
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..omitTenant = true;
     await h.api.discover('ISPA');
     await expectLater(
       h.api.authenticate('customer@example.test', 'password'),
@@ -347,61 +346,64 @@ void main() {
     await h.client.dispose();
   });
 
-  test('6. List, detail and supporting queries are pinned to the tenant', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow(customerId, name: 'Customer A')]
-          ..paymentRows = [paymentRow('p1', customerId: customerId)]
-          ..billRows = [billRow('b1', customerId: customerId)];
-    await h.login();
-    await h.api.loadIspPayments(const IspPaymentQuery());
-    await h.api.loadIspPaymentDetail('p1');
+  test(
+    '6. List, detail and supporting queries are pinned to the tenant',
+    () async {
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..customerRows = [customerRow(customerId, name: 'Customer A')]
+        ..paymentRows = [paymentRow('p1', customerId: customerId)]
+        ..billRows = [billRow('b1', customerId: customerId)];
+      await h.login();
+      await h.api.loadIspPayments(const IspPaymentQuery());
+      await h.api.loadIspPaymentDetail('p1');
 
-    final reads =
-        h.requests
-            .where(
-              (r) => ['payments', 'customers', 'bills', 'packages'].any(
-                (t) => r.url.path.endsWith('/$t'),
-              ),
-            )
-            .toList();
-    expect(reads, isNotEmpty);
-    for (final read in reads) {
-      expect(
-        read.url.queryParameters['tenant_id'],
-        'eq.$tenantId',
-        reason: read.url.path,
-      );
-    }
-    // The detail read verifies id AND tenant together.
-    final detailRead = reads
-        .where(
-          (r) =>
-              r.url.path.endsWith('/payments') &&
-              r.url.queryParameters.containsKey('id'),
-        )
-        .single;
-    expect(detailRead.url.queryParameters['id'], 'eq.p1');
-    expect(detailRead.url.queryParameters['tenant_id'], 'eq.$tenantId');
-    await h.client.dispose();
-  });
+      final reads = h.requests
+          .where(
+            (r) => [
+              'payments',
+              'customers',
+              'bills',
+              'packages',
+            ].any((t) => r.url.path.endsWith('/$t')),
+          )
+          .toList();
+      expect(reads, isNotEmpty);
+      for (final read in reads) {
+        expect(
+          read.url.queryParameters['tenant_id'],
+          'eq.$tenantId',
+          reason: read.url.path,
+        );
+      }
+      // The detail read verifies id AND tenant together.
+      final detailRead = reads
+          .where(
+            (r) =>
+                r.url.path.endsWith('/payments') &&
+                r.url.queryParameters.containsKey('id'),
+          )
+          .single;
+      expect(detailRead.url.queryParameters['id'], 'eq.p1');
+      expect(detailRead.url.queryParameters['tenant_id'], 'eq.$tenantId');
+      await h.client.dispose();
+    },
+  );
 
   // ---------------------------------------------------------------------
   // Search & filters (spec items 7–10).
   // ---------------------------------------------------------------------
   test('7. Search runs server-side through customer resolution', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Alice Rahman', phone: '01711'),
-            customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
-          ]
-          ..paymentRows = [
-            paymentRow('p1', customerId: 'c1', amount: 40),
-            paymentRow('p2', customerId: 'c2', amount: 60),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c1', name: 'Alice Rahman', phone: '01711'),
+        customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
+      ]
+      ..paymentRows = [
+        paymentRow('p1', customerId: 'c1', amount: 40),
+        paymentRow('p2', customerId: 'c2', amount: 60),
+      ];
     await h.login();
     final page = await h.api.loadIspPayments(
       const IspPaymentQuery(search: "ali%,('"),
@@ -431,11 +433,10 @@ void main() {
   });
 
   test('8. A search that cannot match skips the payments request', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..paymentRows = [paymentRow('p1', customerId: 'c1')];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..paymentRows = [paymentRow('p1', customerId: 'c1')];
     await h.login();
     final page = await h.api.loadIspPayments(
       const IspPaymentQuery(search: 'zzz-nothing'),
@@ -453,18 +454,25 @@ void main() {
   });
 
   test('9. Successful filter pushes the failed-set exclusion down', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..paymentRows = [
-            paymentRow('p1', status: 'successful', createdAt: '2026-09-28T10:00:00Z'),
-            paymentRow('p2', status: 'failed', createdAt: '2026-09-27T10:00:00Z'),
-            paymentRow('p3', status: 'refunded', createdAt: '2026-09-26T10:00:00Z'),
-            paymentRow('p4', status: 'void', createdAt: '2026-09-25T10:00:00Z'),
-            // An unknown status still counts as collected (dashboard
-            // parity) — it is simply never DISPLAYED as Successful.
-            paymentRow('p5', status: 'weird_status', createdAt: '2026-09-24T10:00:00Z'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..paymentRows = [
+        paymentRow(
+          'p1',
+          status: 'successful',
+          createdAt: '2026-09-28T10:00:00Z',
+        ),
+        paymentRow('p2', status: 'failed', createdAt: '2026-09-27T10:00:00Z'),
+        paymentRow('p3', status: 'refunded', createdAt: '2026-09-26T10:00:00Z'),
+        paymentRow('p4', status: 'void', createdAt: '2026-09-25T10:00:00Z'),
+        // An unknown status still counts as collected (dashboard
+        // parity) — it is simply never DISPLAYED as Successful.
+        paymentRow(
+          'p5',
+          status: 'weird_status',
+          createdAt: '2026-09-24T10:00:00Z',
+        ),
+      ];
     await h.login();
     final page = await h.api.loadIspPayments(
       const IspPaymentQuery(filter: IspPaymentFilter.successful),
@@ -472,7 +480,10 @@ void main() {
     expect(page.payments.map((p) => p.id).toSet(), {'p1', 'p5'});
     expect(page.total, 2);
     expect(
-      h.requests.where((r) => r.url.path.endsWith('/payments')).last.url
+      h.requests
+          .where((r) => r.url.path.endsWith('/payments'))
+          .last
+          .url
           .queryParameters['status'],
       'not.in.("failed","cancelled","canceled","void","refunded","reversed")',
     );
@@ -480,23 +491,25 @@ void main() {
   });
 
   test('10. Failed filter pushes the failed-only set down', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..paymentRows = [
-            paymentRow('p1', status: 'failed'),
-            paymentRow('p2', status: 'void'),
-            paymentRow('p3', status: 'cancelled'),
-            paymentRow('p4', status: 'refunded'),
-            paymentRow('p5', status: 'successful'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..paymentRows = [
+        paymentRow('p1', status: 'failed'),
+        paymentRow('p2', status: 'void'),
+        paymentRow('p3', status: 'cancelled'),
+        paymentRow('p4', status: 'refunded'),
+        paymentRow('p5', status: 'successful'),
+      ];
     await h.login();
     final page = await h.api.loadIspPayments(
       const IspPaymentQuery(filter: IspPaymentFilter.failed),
     );
     expect(page.payments.map((p) => p.id).toSet(), {'p1', 'p2', 'p3'});
     expect(
-      h.requests.where((r) => r.url.path.endsWith('/payments')).last.url
+      h.requests
+          .where((r) => r.url.path.endsWith('/payments'))
+          .last
+          .url
           .queryParameters['status'],
       'in.("failed","cancelled","canceled","void")',
     );
@@ -504,55 +517,61 @@ void main() {
   });
 
   test('11. Refunded filter pushes the returned set down', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..paymentRows = [
-            paymentRow('p1', status: 'refunded'),
-            paymentRow('p2', status: 'reversed'),
-            paymentRow('p3', status: 'failed'),
-            paymentRow('p4', status: 'successful'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..paymentRows = [
+        paymentRow('p1', status: 'refunded'),
+        paymentRow('p2', status: 'reversed'),
+        paymentRow('p3', status: 'failed'),
+        paymentRow('p4', status: 'successful'),
+      ];
     await h.login();
     final page = await h.api.loadIspPayments(
       const IspPaymentQuery(filter: IspPaymentFilter.refunded),
     );
     expect(page.payments.map((p) => p.id).toSet(), {'p1', 'p2'});
     expect(
-      h.requests.where((r) => r.url.path.endsWith('/payments')).last.url
+      h.requests
+          .where((r) => r.url.path.endsWith('/payments'))
+          .last
+          .url
           .queryParameters['status'],
       'in.("refunded","reversed")',
     );
     await h.client.dispose();
   });
 
-  test('Customer scope narrows the payment query (customer → payments)', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..paymentRows = [
-            paymentRow('p1', customerId: 'c1'),
-            paymentRow('p2', customerId: 'c2'),
-          ];
-    await h.login();
-    final page = await h.api.loadIspPayments(
-      const IspPaymentQuery(customerId: 'c2'),
-    );
-    expect(page.payments.map((p) => p.id), ['p2']);
-    expect(
-      h.requests.where((r) => r.url.path.endsWith('/payments')).last.url
-          .queryParameters['customer_id'],
-      'eq.c2',
-    );
-    await h.client.dispose();
-  });
+  test(
+    'Customer scope narrows the payment query (customer → payments)',
+    () async {
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..paymentRows = [
+          paymentRow('p1', customerId: 'c1'),
+          paymentRow('p2', customerId: 'c2'),
+        ];
+      await h.login();
+      final page = await h.api.loadIspPayments(
+        const IspPaymentQuery(customerId: 'c2'),
+      );
+      expect(page.payments.map((p) => p.id), ['p2']);
+      expect(
+        h.requests
+            .where((r) => r.url.path.endsWith('/payments'))
+            .last
+            .url
+            .queryParameters['customer_id'],
+        'eq.c2',
+      );
+      await h.client.dispose();
+    },
+  );
 
   test('A uuid search term falls back to an exact payment id match', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..paymentRows = [paymentRow('p1', customerId: 'c1')];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..paymentRows = [paymentRow('p1', customerId: 'c1')];
     await h.login();
     final page = await h.api.loadIspPayments(
       const IspPaymentQuery(search: reference),
@@ -564,7 +583,10 @@ void main() {
     final paymentsRead = h.requests
         .where((r) => r.url.path.endsWith('/payments'))
         .last;
-    expect(paymentsRead.url.queryParameters['or'], contains('id.eq.$reference'));
+    expect(
+      paymentsRead.url.queryParameters['or'],
+      contains('id.eq.$reference'),
+    );
     await h.client.dispose();
   });
 
@@ -639,19 +661,18 @@ void main() {
   // Pagination (spec item 17).
   // ---------------------------------------------------------------------
   test('17. Pagination windows never duplicate payments', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..paymentRows = [
-            for (var i = 0; i < 8; i++)
-              paymentRow(
-                'p$i',
-                customerId: 'c1',
-                status: i.isEven ? 'successful' : 'failed',
-                createdAt:
-                    '2026-09-${(8 - i).toString().padLeft(2, '0')}T10:00:00Z',
-              ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..paymentRows = [
+        for (var i = 0; i < 8; i++)
+          paymentRow(
+            'p$i',
+            customerId: 'c1',
+            status: i.isEven ? 'successful' : 'failed',
+            createdAt:
+                '2026-09-${(8 - i).toString().padLeft(2, '0')}T10:00:00Z',
+          ),
+      ];
     await h.login();
     final pageOne = await h.api.loadIspPayments(
       const IspPaymentQuery(limit: 5),
@@ -871,32 +892,31 @@ void main() {
   // Payment detail (spec items 21–22).
   // ---------------------------------------------------------------------
   test('21. Same-tenant payment detail loads with full context', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow(customerId, name: 'Customer A', phone: '0123'),
-          ]
-          ..billRows = [
-            billRow(
-              'b1',
-              customerId: customerId,
-              amount: 100,
-              paid: 40,
-              status: 'partial',
-            ),
-          ]
-          ..paymentRows = [
-            paymentRow(
-              'p1',
-              customerId: customerId,
-              amount: 40,
-              status: 'successful',
-              method: 'bkash',
-              createdAt: '2026-09-28T10:00:00Z',
-              transactionId: 'TXN-42',
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow(customerId, name: 'Customer A', phone: '0123'),
+      ]
+      ..billRows = [
+        billRow(
+          'b1',
+          customerId: customerId,
+          amount: 100,
+          paid: 40,
+          status: 'partial',
+        ),
+      ]
+      ..paymentRows = [
+        paymentRow(
+          'p1',
+          customerId: customerId,
+          amount: 40,
+          status: 'successful',
+          method: 'bkash',
+          createdAt: '2026-09-28T10:00:00Z',
+          transactionId: 'TXN-42',
+        ),
+      ];
     await h.login();
     final detail = await h.api.loadIspPaymentDetail('p1');
     expect(detail.payment.id, 'p1');
@@ -918,9 +938,12 @@ void main() {
 
     // Every supporting read is tenant-pinned too.
     for (final read in h.requests.where(
-      (r) => ['payments', 'customers', 'bills', 'packages'].any(
-        (t) => r.url.path.endsWith('/$t'),
-      ),
+      (r) => [
+        'payments',
+        'customers',
+        'bills',
+        'packages',
+      ].any((t) => r.url.path.endsWith('/$t')),
     )) {
       expect(
         read.url.queryParameters['tenant_id'],
@@ -932,15 +955,11 @@ void main() {
   });
 
   test('22. Cross-tenant and forged payment ids fail closed', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..paymentRows = [
-            paymentRow(
-              'foreign',
-              tenant: '99999999-9999-4999-8999-999999999999',
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..paymentRows = [
+        paymentRow('foreign', tenant: '99999999-9999-4999-8999-999999999999'),
+      ];
     await h.login();
     await expectLater(
       h.api.loadIspPaymentDetail('foreign'),
@@ -958,14 +977,13 @@ void main() {
     );
     // Both attempts were pinned to the session tenant — never to the row's
     // tenant and never to whatever id the route supplied.
-    final detailReads =
-        h.requests
-            .where(
-              (r) =>
-                  r.url.path.endsWith('/payments') &&
-                  r.url.queryParameters.containsKey('id'),
-            )
-            .toList();
+    final detailReads = h.requests
+        .where(
+          (r) =>
+              r.url.path.endsWith('/payments') &&
+              r.url.queryParameters.containsKey('id'),
+        )
+        .toList();
     expect(detailReads, hasLength(2));
     for (final read in detailReads) {
       expect(read.url.queryParameters['tenant_id'], 'eq.$tenantId');
@@ -976,41 +994,46 @@ void main() {
   // ---------------------------------------------------------------------
   // Feature flag (spec item 24).
   // ---------------------------------------------------------------------
-  test('24. Disabled payments feature prevents access and data calls', () async {
-    // Route level: the disabled plan feature closes the route.
-    final context = ispAdminContext(features: {
-      ...allFeatures,
-      'payments': false,
-    });
-    expect(
-      RouteGuard.decideById(context, 'tenant.payments').denial,
-      AccessDenial.missingFeature,
-    );
-    expect(allowedIds(context), isNot(contains('tenant.payments')));
-    // Service level: the load fails before any backend data request.
-    final h = Harness()..role = 'isp_admin';
-    h.featureFlags['payments'] = false;
-    await h.login();
-    await expectLater(
-      h.api.loadIspPayments(const IspPaymentQuery()),
-      throwsA(isA<PortalFailure>()),
-    );
-    await expectLater(
-      h.api.loadIspPaymentDetail('p1'),
-      throwsA(isA<PortalFailure>()),
-    );
-    // The guard's membership re-check may run, but no payments DATA table
-    // is ever touched when the plan feature is disabled.
-    expect(
-      h.requests.where(
-        (r) => ['payments', 'customers', 'bills', 'packages'].any(
-          (t) => r.url.path.endsWith('/$t'),
+  test(
+    '24. Disabled payments feature prevents access and data calls',
+    () async {
+      // Route level: the disabled plan feature closes the route.
+      final context = ispAdminContext(
+        features: {...allFeatures, 'payments': false},
+      );
+      expect(
+        RouteGuard.decideById(context, 'tenant.payments').denial,
+        AccessDenial.missingFeature,
+      );
+      expect(allowedIds(context), isNot(contains('tenant.payments')));
+      // Service level: the load fails before any backend data request.
+      final h = Harness()..role = 'isp_admin';
+      h.featureFlags['payments'] = false;
+      await h.login();
+      await expectLater(
+        h.api.loadIspPayments(const IspPaymentQuery()),
+        throwsA(isA<PortalFailure>()),
+      );
+      await expectLater(
+        h.api.loadIspPaymentDetail('p1'),
+        throwsA(isA<PortalFailure>()),
+      );
+      // The guard's membership re-check may run, but no payments DATA table
+      // is ever touched when the plan feature is disabled.
+      expect(
+        h.requests.where(
+          (r) => [
+            'payments',
+            'customers',
+            'bills',
+            'packages',
+          ].any((t) => r.url.path.endsWith('/$t')),
         ),
-      ),
-      isEmpty,
-    );
-    await h.client.dispose();
-  });
+        isEmpty,
+      );
+      await h.client.dispose();
+    },
+  );
 
   // ---------------------------------------------------------------------
   // Customer → payments link (spec item 12).
@@ -1022,7 +1045,9 @@ void main() {
       context: ispAdminContext(),
       customerDetailLoader: (_) => Future.value(customerDetailFixture()),
       paymentsLoader: (_) => Future.value(
-        paymentPage(payments: [payment(id: 'p1', customerId: 'c-1')]),
+        paymentPage(
+          payments: [payment(id: 'p1', customerId: 'c-1')],
+        ),
       ),
     );
     final state = AppState(SnapshotRepository(), service: session);

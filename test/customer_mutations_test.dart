@@ -22,8 +22,7 @@ import 'package:apace_isp/features/customers/customers_screen.dart';
 // customer-mutation aware), the customer row/detail helpers, and the
 // constructed context builders + hosts (navigation/customers). No production
 // credentials anywhere.
-import 'customers_module_test.dart'
-    show customerRow, samplePage, screenHost;
+import 'customers_module_test.dart' show customerRow, samplePage, screenHost;
 import 'navigation_test.dart';
 import 'phase6_test.dart';
 
@@ -37,32 +36,31 @@ Harness customerHarness({
   List<String>? permissions,
   Map<String, bool>? features,
 }) {
-  final h =
-      Harness()
-        ..role = role
-        ..customerRows = [
-          customerRow(
-            c1Uuid,
-            name: 'Alice Rahman',
-            status: 'active',
-            phone: '01711000111',
-            packageId: 'pkg-1',
-          ),
-        ]
-        ..packageRows = [
-          {
-            'id': 'pkg-1',
-            'name': 'Starter 10',
-            'monthly_price': 500,
-            'tenant_id': tenantId,
-          },
-          {
-            'id': 'pkg-2',
-            'name': 'Pro 50',
-            'monthly_price': 900,
-            'tenant_id': tenantId,
-          },
-        ];
+  final h = Harness()
+    ..role = role
+    ..customerRows = [
+      customerRow(
+        c1Uuid,
+        name: 'Alice Rahman',
+        status: 'active',
+        phone: '01711000111',
+        packageId: 'pkg-1',
+      ),
+    ]
+    ..packageRows = [
+      {
+        'id': 'pkg-1',
+        'name': 'Starter 10',
+        'monthly_price': 500,
+        'tenant_id': tenantId,
+      },
+      {
+        'id': 'pkg-2',
+        'name': 'Pro 50',
+        'monthly_price': 900,
+        'tenant_id': tenantId,
+      },
+    ];
   if (permissions != null) h.permissions = permissions;
   if (features != null) h.featureFlags.addAll(features);
   return h;
@@ -186,9 +184,7 @@ class FakeMutationSession extends UnconnectedPortalService
   }
 
   @override
-  Future<CustomerMutationResult> createCustomer(
-    CustomerMutationDraft draft,
-  ) {
+  Future<CustomerMutationResult> createCustomer(CustomerMutationDraft draft) {
     mutations.add('create');
     drafts.add(draft);
     return Future<CustomerMutationResult>.value(result ?? _defaultResult);
@@ -223,23 +219,24 @@ class FakeMutationSession extends UnconnectedPortalService
   }
 }
 
-IspCustomerDetail extendedDetail({String status = 'active'}) => IspCustomerDetail(
-  id: 'c-1',
-  name: 'Md. Abdul Rahman',
-  status: status,
-  phone: '01711000111',
-  email: 'alice@example.test',
-  address: 'House 12, Road 4',
-  area: 'Mirpur DOHS',
-  joinedAt: DateTime(2025, 1, 15),
-  expiry: DateTime(2026, 12, 31),
-  connectionDate: DateTime(2026, 1, 10),
-  package: const Plan('Starter 10', 10, 5, 500, id: 'pkg-1'),
-  billingDay: 5,
-  monthlyFee: 750,
-  notes: 'VIP customer — keep the line prioritized.',
-  outstandingDue: 60,
-);
+IspCustomerDetail extendedDetail({String status = 'active'}) =>
+    IspCustomerDetail(
+      id: 'c-1',
+      name: 'Md. Abdul Rahman',
+      status: status,
+      phone: '01711000111',
+      email: 'alice@example.test',
+      address: 'House 12, Road 4',
+      area: 'Mirpur DOHS',
+      joinedAt: DateTime(2025, 1, 15),
+      expiry: DateTime(2026, 12, 31),
+      connectionDate: DateTime(2026, 1, 10),
+      package: const Plan('Starter 10', 10, 5, 500, id: 'pkg-1'),
+      billingDay: 5,
+      monthlyFee: 750,
+      notes: 'VIP customer — keep the line prioritized.',
+      outstandingDue: 60,
+    );
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -264,7 +261,10 @@ void main() {
       expect(CustomerMutationRules.emailError('   '), isNull);
       expect(CustomerMutationRules.emailError('not-an-email'), isNotNull);
       expect(CustomerMutationRules.emailError('a@b'), isNotNull);
-      expect(CustomerMutationRules.emailError('${'a' * 310}@example.com'), isNotNull);
+      expect(
+        CustomerMutationRules.emailError('${'a' * 310}@example.com'),
+        isNotNull,
+      );
       expect(CustomerMutationRules.emailError('alice@example.test'), isNull);
       expect(CustomerMutationRules.billingDayError(''), isNull);
       expect(CustomerMutationRules.billingDayError('5'), isNull);
@@ -429,8 +429,7 @@ void main() {
       );
       // Feature off → every action denied even for the owner.
       final featureOff = ispAdminContext(
-        features: Map<String, bool>.from(allFeatures)
-          ..['customers'] = false,
+        features: Map<String, bool>.from(allFeatures)..['customers'] = false,
       );
       expect(CustomerMutationAccess.canCreate(featureOff), isFalse);
       expect(CustomerMutationAccess.canEdit(featureOff), isFalse);
@@ -469,70 +468,79 @@ void main() {
   // D. Service contract against the mock backend.
   // -------------------------------------------------------------------------
   group('service', () {
-    test('9. create success: one RPC, canonical row, no tenant in payload', () async {
-      final h = customerHarness();
-      await h.login();
-      final result = await h.api.createCustomer(validDraft);
-      expect(result.isSuccess, isTrue);
-      expect(result.state, CustomerMutationState.success);
-      expect(result.message, 'Customer created successfully.');
-      expect(result.customerId, isNotNull);
-      expect(result.customerName, 'New Customer');
-      expect(mutationRpcCalls(h), hasLength(1));
-      expect(h.customerRows, hasLength(2));
-      final written = h.customerRows.last;
-      expect(written['name'], 'New Customer');
-      expect(written['status'], 'pending'); // omitted status → default
-      expect(written['package_id'], 'pkg-2');
-      expect(written['billing_day'], 5);
-      expect(written['monthly_fee'], 750);
-      expect(written['tenant_id'], tenantId);
-      // The tenant id NEVER travels: the server resolves it from membership.
-      final sent = bodyOf(mutationRpcCalls(h).single);
-      expect(sent.containsKey('tenant_id'), isFalse);
-      expect(sent.containsKey('p_tenant_id'), isFalse);
-      expect(sent['p_name'], 'New Customer');
-      await h.client.dispose();
-    });
+    test(
+      '9. create success: one RPC, canonical row, no tenant in payload',
+      () async {
+        final h = customerHarness();
+        await h.login();
+        final result = await h.api.createCustomer(validDraft);
+        expect(result.isSuccess, isTrue);
+        expect(result.state, CustomerMutationState.success);
+        expect(result.message, 'Customer created successfully.');
+        expect(result.customerId, isNotNull);
+        expect(result.customerName, 'New Customer');
+        expect(mutationRpcCalls(h), hasLength(1));
+        expect(h.customerRows, hasLength(2));
+        final written = h.customerRows.last;
+        expect(written['name'], 'New Customer');
+        expect(written['status'], 'pending'); // omitted status → default
+        expect(written['package_id'], 'pkg-2');
+        expect(written['billing_day'], 5);
+        expect(written['monthly_fee'], 750);
+        expect(written['tenant_id'], tenantId);
+        // The tenant id NEVER travels: the server resolves it from membership.
+        final sent = bodyOf(mutationRpcCalls(h).single);
+        expect(sent.containsKey('tenant_id'), isFalse);
+        expect(sent.containsKey('p_tenant_id'), isFalse);
+        expect(sent['p_name'], 'New Customer');
+        await h.client.dispose();
+      },
+    );
 
-    test('10. malformed draft fails closed with ZERO backend requests', () async {
-      final h = customerHarness();
-      await h.login();
-      final requestsBefore = h.requests.length;
-      final result = await h.api.createCustomer(
-        const CustomerMutationDraft(name: '   ', phone: '01711000222'),
-      );
-      expect(result.state, CustomerMutationState.validationFailed);
-      expect(result.message, isNotEmpty);
-      expect(mutationRpcCalls(h), isEmpty);
-      expect(h.requests, hasLength(requestsBefore));
-      expect(h.customerRows, hasLength(1)); // unchanged
-      await h.client.dispose();
-    });
+    test(
+      '10. malformed draft fails closed with ZERO backend requests',
+      () async {
+        final h = customerHarness();
+        await h.login();
+        final requestsBefore = h.requests.length;
+        final result = await h.api.createCustomer(
+          const CustomerMutationDraft(name: '   ', phone: '01711000222'),
+        );
+        expect(result.state, CustomerMutationState.validationFailed);
+        expect(result.message, isNotEmpty);
+        expect(mutationRpcCalls(h), isEmpty);
+        expect(h.requests, hasLength(requestsBefore));
+        expect(h.customerRows, hasLength(1)); // unchanged
+        await h.client.dispose();
+      },
+    );
 
-    test('11. staff permission: denied without the grant, applied with it', () async {
-      final denied = customerHarness(
-        role: 'isp_employee',
-        permissions: const ['customers.view'],
-      );
-      await denied.login();
-      final deniedResult = await denied.api.createCustomer(validDraft);
-      expect(deniedResult.state, CustomerMutationState.permissionDenied);
-      expect(mutationRpcCalls(denied), isEmpty);
-      expect(denied.customerRows, hasLength(1));
-      await denied.client.dispose();
+    test(
+      '11. staff permission: denied without the grant, applied with it',
+      () async {
+        final denied = customerHarness(
+          role: 'isp_employee',
+          permissions: const ['customers.view'],
+        );
+        await denied.login();
+        final deniedResult = await denied.api.createCustomer(validDraft);
+        expect(deniedResult.state, CustomerMutationState.permissionDenied);
+        expect(mutationRpcCalls(denied), isEmpty);
+        expect(denied.customerRows, hasLength(1));
+        await denied.client.dispose();
 
-      final allowed = customerHarness(
-        role: 'isp_employee',
-        permissions: const ['customers.view', 'customers.create'],
-      );
-      await allowed.login();
-      final allowedResult = await allowed.api.createCustomer(validDraft);
-      expect(allowedResult.isSuccess, isTrue);
-      expect(mutationRpcCalls(allowed), hasLength(1));
-      expect(allowed.customerRows, hasLength(2));
-      await allowed.client.dispose();
-    });
+        final allowed = customerHarness(
+          role: 'isp_employee',
+          permissions: const ['customers.view', 'customers.create'],
+        );
+        await allowed.login();
+        final allowedResult = await allowed.api.createCustomer(validDraft);
+        expect(allowedResult.isSuccess, isTrue);
+        expect(mutationRpcCalls(allowed), hasLength(1));
+        expect(allowed.customerRows, hasLength(2));
+        await allowed.client.dispose();
+      },
+    );
 
     test('12. customers feature off fails closed before any request', () async {
       final h = customerHarness(features: {'customers': false});
@@ -579,79 +587,85 @@ void main() {
       await h.client.dispose();
     });
 
-    test('14. transport failures map SQLSTATE + message to typed states', () async {
-      Future<CustomerMutationState> failure(
-        String code,
-        String message,
-      ) async {
+    test(
+      '14. transport failures map SQLSTATE + message to typed states',
+      () async {
+        Future<CustomerMutationState> failure(
+          String code,
+          String message,
+        ) async {
+          final h = customerHarness();
+          await h.login();
+          h.customerMutationError = code;
+          h.customerMutationErrorMessage = message;
+          final result = await h.api.createCustomer(validDraft);
+          await h.client.dispose();
+          expect(mutationRpcCalls(h), hasLength(1)); // reached the RPC
+          expect(h.customerRows, hasLength(1)); // nothing written
+          return result.state;
+        }
+
+        expect(
+          await failure('42501', 'Authentication required'),
+          CustomerMutationState.unauthorized,
+        );
+        expect(
+          await failure('42501', 'No active ISP membership'),
+          CustomerMutationState.tenantMismatch,
+        );
+        expect(
+          await failure('42501', 'Forbidden'),
+          CustomerMutationState.permissionDenied,
+        );
+        expect(
+          await failure('XX000', 'unexpected error while writing'),
+          CustomerMutationState.backendError,
+        );
+      },
+    );
+
+    test(
+      '15. update success: profile replaced, immutable columns intact',
+      () async {
         final h = customerHarness();
         await h.login();
-        h.customerMutationError = code;
-        h.customerMutationErrorMessage = message;
-        final result = await h.api.createCustomer(validDraft);
+        final before = Map<String, dynamic>.from(h.customerRows.single);
+        final result = await h.api.updateCustomer(
+          c1Uuid,
+          const CustomerMutationDraft(
+            name: '  Alice Updated  ',
+            phone: '01799999999',
+            area: 'Badda',
+            packageId: 'pkg-2',
+            billingDay: 10,
+            monthlyFee: 850,
+            notes: 'edited',
+          ),
+        );
+        expect(result.isSuccess, isTrue);
+        expect(result.customerId, c1Uuid);
+        expect(mutationRpcCalls(h), hasLength(1));
+        expect(h.customerRows, hasLength(1)); // no row added
+        final after = h.customerRows.single;
+        expect(after['name'], 'Alice Updated'); // trimmed
+        expect(after['phone'], '01799999999');
+        expect(after['area'], 'Badda');
+        expect(after['package_id'], 'pkg-2');
+        expect(after['billing_day'], 10);
+        expect(after['monthly_fee'], 850);
+        // Immutable columns never move through the edit mutation.
+        expect(after['status'], before['status']);
+        expect(after['tenant_id'], before['tenant_id']);
+        expect(after['created_at'], before['created_at']);
+        expect(after['user_id'], before['user_id']);
+        // The edit payload carries NO status parameter — status changes only
+        // through set_customer_service_status.
+        final sent = bodyOf(mutationRpcCalls(h).last);
+        expect(sent.containsKey('p_status'), isFalse);
+        expect(sent['p_customer_id'], c1Uuid);
         await h.client.dispose();
-        expect(mutationRpcCalls(h), hasLength(1)); // reached the RPC
-        expect(h.customerRows, hasLength(1)); // nothing written
-        return result.state;
-      }
-
-      expect(
-        await failure('42501', 'Authentication required'),
-        CustomerMutationState.unauthorized,
-      );
-      expect(
-        await failure('42501', 'No active ISP membership'),
-        CustomerMutationState.tenantMismatch,
-      );
-      expect(
-        await failure('42501', 'Forbidden'),
-        CustomerMutationState.permissionDenied,
-      );
-      expect(
-        await failure('XX000', 'unexpected error while writing'),
-        CustomerMutationState.backendError,
-      );
-    });
-
-    test('15. update success: profile replaced, immutable columns intact', () async {
-      final h = customerHarness();
-      await h.login();
-      final before = Map<String, dynamic>.from(h.customerRows.single);
-      final result = await h.api.updateCustomer(
-        c1Uuid,
-        const CustomerMutationDraft(
-          name: '  Alice Updated  ',
-          phone: '01799999999',
-          area: 'Badda',
-          packageId: 'pkg-2',
-          billingDay: 10,
-          monthlyFee: 850,
-          notes: 'edited',
-        ),
-      );
-      expect(result.isSuccess, isTrue);
-      expect(result.customerId, c1Uuid);
-      expect(mutationRpcCalls(h), hasLength(1));
-      expect(h.customerRows, hasLength(1)); // no row added
-      final after = h.customerRows.single;
-      expect(after['name'], 'Alice Updated'); // trimmed
-      expect(after['phone'], '01799999999');
-      expect(after['area'], 'Badda');
-      expect(after['package_id'], 'pkg-2');
-      expect(after['billing_day'], 10);
-      expect(after['monthly_fee'], 850);
-      // Immutable columns never move through the edit mutation.
-      expect(after['status'], before['status']);
-      expect(after['tenant_id'], before['tenant_id']);
-      expect(after['created_at'], before['created_at']);
-      expect(after['user_id'], before['user_id']);
-      // The edit payload carries NO status parameter — status changes only
-      // through set_customer_service_status.
-      final sent = bodyOf(mutationRpcCalls(h).last);
-      expect(sent.containsKey('p_status'), isFalse);
-      expect(sent['p_customer_id'], c1Uuid);
-      await h.client.dispose();
-    });
+      },
+    );
 
     test('16. update unknown/cross-tenant id → not_found; malformed id fails locally', () async {
       final h = customerHarness();
@@ -717,126 +731,146 @@ void main() {
       await h.client.dispose();
     });
 
-    test('20. status RPC raises map to typed states without any write', () async {
-      Future<CustomerMutationState> raised(String message) async {
+    test(
+      '20. status RPC raises map to typed states without any write',
+      () async {
+        Future<CustomerMutationState> raised(String message) async {
+          final h = customerHarness();
+          await h.login();
+          h.statusRpcError = message;
+          final result = await h.api.setCustomerStatus(c1Uuid, 'suspended');
+          await h.client.dispose();
+          expect(mutationRpcCalls(h), hasLength(1));
+          expect(h.customerRows.single['status'], 'active'); // unchanged
+          return result.state;
+        }
+
+        expect(
+          await raised('Forbidden'),
+          CustomerMutationState.permissionDenied,
+        );
+        expect(
+          await raised('Customer unavailable'),
+          CustomerMutationState.customerNotFound,
+        );
+        expect(
+          await raised('Subscription restricted'),
+          CustomerMutationState.restricted,
+        );
+      },
+    );
+
+    test(
+      '21. package picker: sorted tenant packages; feature off → empty',
+      () async {
         final h = customerHarness();
         await h.login();
-        h.statusRpcError = message;
-        final result = await h.api.setCustomerStatus(c1Uuid, 'suspended');
+        final plans = await h.api.loadIspPackages();
+        expect(plans.map((p) => p.name).toList(), ['Pro 50', 'Starter 10']);
+
+        final off = customerHarness(features: {'packages': false});
+        await off.login();
+        final requestsBefore = off.requests.length;
+        final none = await off.api.loadIspPackages();
+        expect(none, isEmpty);
+        // No table read for packages — only the permission guard's own
+        // confirm_tenant_context RPC may follow the baseline.
+        final tableReads = [
+          for (final r in off.requests.skip(requestsBefore))
+            if (r.url.path.endsWith('/packages')) r,
+        ];
+        expect(tableReads, isEmpty); // no package catalog read
+        await off.client.dispose();
         await h.client.dispose();
-        expect(mutationRpcCalls(h), hasLength(1));
-        expect(h.customerRows.single['status'], 'active'); // unchanged
-        return result.state;
-      }
-
-      expect(await raised('Forbidden'), CustomerMutationState.permissionDenied);
-      expect(
-        await raised('Customer unavailable'),
-        CustomerMutationState.customerNotFound,
-      );
-      expect(await raised('Subscription restricted'), CustomerMutationState.restricted);
-    });
-
-    test('21. package picker: sorted tenant packages; feature off → empty', () async {
-      final h = customerHarness();
-      await h.login();
-      final plans = await h.api.loadIspPackages();
-      expect(plans.map((p) => p.name).toList(), ['Pro 50', 'Starter 10']);
-
-      final off = customerHarness(features: {'packages': false});
-      await off.login();
-      final requestsBefore = off.requests.length;
-      final none = await off.api.loadIspPackages();
-      expect(none, isEmpty);
-      // No table read for packages — only the permission guard's own
-      // confirm_tenant_context RPC may follow the baseline.
-      final tableReads = [
-        for (final r in off.requests.skip(requestsBefore))
-          if (r.url.path.endsWith('/packages')) r,
-      ];
-      expect(tableReads, isEmpty); // no package catalog read
-      await off.client.dispose();
-      await h.client.dispose();
-    });
+      },
+    );
   });
 
   // -------------------------------------------------------------------------
   // E. AppState cache invalidation.
   // -------------------------------------------------------------------------
   group('app state', () {
-    test('22. successful create drops customer caches; refusals keep them', () async {
-      final fake = FakeMutationSession();
-      final state = AppState(SnapshotRepository(), service: fake);
-      await state.loadIspCustomers(const IspCustomerQuery());
-      expect(fake.listLoads, 1);
+    test(
+      '22. successful create drops customer caches; refusals keep them',
+      () async {
+        final fake = FakeMutationSession();
+        final state = AppState(SnapshotRepository(), service: fake);
+        await state.loadIspCustomers(const IspCustomerQuery());
+        expect(fake.listLoads, 1);
 
-      // A refusal proves no write: cache must stay warm.
-      fake.result = const CustomerMutationResult(
-        state: CustomerMutationState.permissionDenied,
-        message: 'no',
-      );
-      await state.createCustomer(validDraft);
-      final keptRevision = state.customerRevision;
-      await state.loadIspCustomers(const IspCustomerQuery());
-      expect(fake.listLoads, 1);
-      expect(state.customerRevision, keptRevision);
+        // A refusal proves no write: cache must stay warm.
+        fake.result = const CustomerMutationResult(
+          state: CustomerMutationState.permissionDenied,
+          message: 'no',
+        );
+        await state.createCustomer(validDraft);
+        final keptRevision = state.customerRevision;
+        await state.loadIspCustomers(const IspCustomerQuery());
+        expect(fake.listLoads, 1);
+        expect(state.customerRevision, keptRevision);
 
-      // Success: caches drop and the next load re-fetches.
-      fake.result = const CustomerMutationResult(
-        state: CustomerMutationState.success,
-        message: 'Customer created successfully.',
-        customerId: 'new-1',
-      );
-      final result = await state.createCustomer(validDraft);
-      expect(result.isSuccess, isTrue);
-      expect(state.customerRevision, keptRevision + 1);
-      await state.loadIspCustomers(const IspCustomerQuery());
-      expect(fake.listLoads, 2);
-      state.dispose();
-    });
+        // Success: caches drop and the next load re-fetches.
+        fake.result = const CustomerMutationResult(
+          state: CustomerMutationState.success,
+          message: 'Customer created successfully.',
+          customerId: 'new-1',
+        );
+        final result = await state.createCustomer(validDraft);
+        expect(result.isSuccess, isTrue);
+        expect(state.customerRevision, keptRevision + 1);
+        await state.loadIspCustomers(const IspCustomerQuery());
+        expect(fake.listLoads, 2);
+        state.dispose();
+      },
+    );
 
-    test('23. edit and status successes bump BOTH revisions; refusals neither', () async {
-      final fake = FakeMutationSession();
-      final state = AppState(SnapshotRepository(), service: fake);
-      expect(state.customerRevision, 0);
-      expect(state.financialRevision, 0);
+    test(
+      '23. edit and status successes bump BOTH revisions; refusals neither',
+      () async {
+        final fake = FakeMutationSession();
+        final state = AppState(SnapshotRepository(), service: fake);
+        expect(state.customerRevision, 0);
+        expect(state.financialRevision, 0);
 
-      fake.result = const CustomerMutationResult(
-        state: CustomerMutationState.success,
-        message: 'Customer updated successfully.',
-        customerId: 'c-1',
-      );
-      await state.updateCustomer('c-1', validDraft);
-      expect(state.customerRevision, 1);
-      expect(state.financialRevision, 1); // due rows embed package/status
+        fake.result = const CustomerMutationResult(
+          state: CustomerMutationState.success,
+          message: 'Customer updated successfully.',
+          customerId: 'c-1',
+        );
+        await state.updateCustomer('c-1', validDraft);
+        expect(state.customerRevision, 1);
+        expect(state.financialRevision, 1); // due rows embed package/status
 
-      fake.result = const CustomerMutationResult(
-        state: CustomerMutationState.success,
-        message: 'Service status updated.',
-        customerId: 'c-1',
-      );
-      await state.setCustomerStatus('c-1', 'suspended');
-      expect(state.customerRevision, 2);
-      expect(state.financialRevision, 2);
+        fake.result = const CustomerMutationResult(
+          state: CustomerMutationState.success,
+          message: 'Service status updated.',
+          customerId: 'c-1',
+        );
+        await state.setCustomerStatus('c-1', 'suspended');
+        expect(state.customerRevision, 2);
+        expect(state.financialRevision, 2);
 
-      fake.result = const CustomerMutationResult(
-        state: CustomerMutationState.customerNotFound,
-        message: 'gone',
-      );
-      await state.setCustomerStatus('c-1', 'active');
-      await state.updateCustomer('c-1', validDraft);
-      expect(state.customerRevision, 2);
-      expect(state.financialRevision, 2);
-      expect(fake.mutations, ['update', 'status', 'status', 'update']);
-      state.dispose();
-    });
+        fake.result = const CustomerMutationResult(
+          state: CustomerMutationState.customerNotFound,
+          message: 'gone',
+        );
+        await state.setCustomerStatus('c-1', 'active');
+        await state.updateCustomer('c-1', validDraft);
+        expect(state.customerRevision, 2);
+        expect(state.financialRevision, 2);
+        expect(fake.mutations, ['update', 'status', 'status', 'update']);
+        state.dispose();
+      },
+    );
   });
 
   // -------------------------------------------------------------------------
   // F. Widget flows: gates, form submit, edit pre-population, status sheet.
   // -------------------------------------------------------------------------
   group('widgets', () {
-    testWidgets('24. Add action only shows for admitted sessions', (tester) async {
+    testWidgets('24. Add action only shows for admitted sessions', (
+      tester,
+    ) async {
       Future<void> pumpFor(UserContext context, bool expected) async {
         final fake = FakeMutationSession(context: context);
         final state = AppState(SnapshotRepository(), service: fake);
@@ -865,7 +899,9 @@ void main() {
       await pumpFor(customerContext(), false);
     });
 
-    testWidgets('25. form denial renders copy and issues ZERO requests', (tester) async {
+    testWidgets('25. form denial renders copy and issues ZERO requests', (
+      tester,
+    ) async {
       final fake = FakeMutationSession(
         context: ispStaffContext(permissions: const ['customers.view']),
       );
@@ -887,7 +923,9 @@ void main() {
       state.dispose();
     });
 
-    testWidgets('26. create form validates and submits a sanitized draft', (tester) async {
+    testWidgets('26. create form validates and submits a sanitized draft', (
+      tester,
+    ) async {
       final fake = FakeMutationSession(
         context: ispAdminContext(),
         packagePlans: const [Plan('Starter 10', 10, 5, 500, id: 'pkg-1')],
@@ -905,7 +943,10 @@ void main() {
       expect(fake.mutations, isEmpty);
       expect(find.text('Enter the customer name.'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextFormField).at(0), '  Rahim Uddin  ');
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        '  Rahim Uddin  ',
+      );
       await tester.enterText(find.byType(TextFormField).at(1), ' 01811223344 ');
       // Let the framework's focus-driven auto-scroll from enterText settle
       // FIRST; otherwise it runs during the next pumpAndSettle and yanks the
@@ -925,96 +966,108 @@ void main() {
       state.dispose();
     });
 
-    testWidgets('27. edit form pre-populates the canonical detail and submits the id', (tester) async {
-      final fake = FakeMutationSession(
-        context: ispAdminContext(),
-        detail: extendedDetail(),
-        packagePlans: const [Plan('Starter 10', 10, 5, 500, id: 'pkg-1')],
-      );
-      final state = AppState(SnapshotRepository(), service: fake);
-      await tester.pumpWidget(
-        screenHost(state, const CustomerFormScreen(customerId: 'c-1')),
-      );
-      await tester.pumpAndSettle();
-      expect(fake.detailLoads, 1);
-      expect(fake.packageLoads, 1);
-      // Canonical values pre-populate the form — no optimistic defaults.
-      expect(find.text('Md. Abdul Rahman'), findsOneWidget);
-      expect(find.text('01711000111'), findsOneWidget);
-      expect(find.text('Mirpur DOHS'), findsOneWidget);
-      expect(find.text('5'), findsWidgets); // billing day
-      expect(find.text('VIP customer — keep the line prioritized.'), findsOneWidget);
+    testWidgets(
+      '27. edit form pre-populates the canonical detail and submits the id',
+      (tester) async {
+        final fake = FakeMutationSession(
+          context: ispAdminContext(),
+          detail: extendedDetail(),
+          packagePlans: const [Plan('Starter 10', 10, 5, 500, id: 'pkg-1')],
+        );
+        final state = AppState(SnapshotRepository(), service: fake);
+        await tester.pumpWidget(
+          screenHost(state, const CustomerFormScreen(customerId: 'c-1')),
+        );
+        await tester.pumpAndSettle();
+        expect(fake.detailLoads, 1);
+        expect(fake.packageLoads, 1);
+        // Canonical values pre-populate the form — no optimistic defaults.
+        expect(find.text('Md. Abdul Rahman'), findsOneWidget);
+        expect(find.text('01711000111'), findsOneWidget);
+        expect(find.text('Mirpur DOHS'), findsOneWidget);
+        expect(find.text('5'), findsWidgets); // billing day
+        expect(
+          find.text('VIP customer — keep the line prioritized.'),
+          findsOneWidget,
+        );
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Md. Abdul R. (edited)');
-      // Same as the create form: drain the focus auto-scroll before the
-      // deliberate scroll to the submit button.
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Save changes'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save changes'));
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextFormField).at(0),
+          'Md. Abdul R. (edited)',
+        );
+        // Same as the create form: drain the focus auto-scroll before the
+        // deliberate scroll to the submit button.
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Save changes'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save changes'));
+        await tester.pumpAndSettle();
 
-      expect(fake.mutations, ['update']);
-      expect(fake.mutatedIds, ['c-1']);
-      expect(fake.drafts.single.name, 'Md. Abdul R. (edited)');
-      // Edit drafts never carry a status.
-      expect(fake.drafts.single.status, isNull);
-      expect(find.text('Customer updated'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-      state.dispose();
-    });
+        expect(fake.mutations, ['update']);
+        expect(fake.mutatedIds, ['c-1']);
+        expect(fake.drafts.single.name, 'Md. Abdul R. (edited)');
+        // Edit drafts never carry a status.
+        expect(fake.drafts.single.status, isNull);
+        expect(find.text('Customer updated'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        state.dispose();
+      },
+    );
 
-    testWidgets('28. detail actions: status sheet confirms honest copy and applies', (tester) async {
-      final fake = FakeMutationSession(
-        context: ispAdminContext(),
-        detail: extendedDetail(),
-      );
-      final state = AppState(SnapshotRepository(), service: fake);
-      await tester.pumpWidget(
-        screenHost(state, const CustomerDetailScreen(customerId: 'c-1')),
-      );
-      await tester.pumpAndSettle();
-      // Extended profile fields render from the canonical row.
-      expect(find.text('Mirpur DOHS'), findsOneWidget);
-      expect(find.text('Monthly fee'), findsOneWidget);
-      expect(find.text('Billing day'), findsOneWidget);
-      expect(find.text('Connection date'), findsOneWidget);
-      expect(find.text('Edit customer'), findsOneWidget);
-      expect(find.text('Change status'), findsOneWidget);
+    testWidgets(
+      '28. detail actions: status sheet confirms honest copy and applies',
+      (tester) async {
+        final fake = FakeMutationSession(
+          context: ispAdminContext(),
+          detail: extendedDetail(),
+        );
+        final state = AppState(SnapshotRepository(), service: fake);
+        await tester.pumpWidget(
+          screenHost(state, const CustomerDetailScreen(customerId: 'c-1')),
+        );
+        await tester.pumpAndSettle();
+        // Extended profile fields render from the canonical row.
+        expect(find.text('Mirpur DOHS'), findsOneWidget);
+        expect(find.text('Monthly fee'), findsOneWidget);
+        expect(find.text('Billing day'), findsOneWidget);
+        expect(find.text('Connection date'), findsOneWidget);
+        expect(find.text('Edit customer'), findsOneWidget);
+        expect(find.text('Change status'), findsOneWidget);
 
-      await tester.tap(find.text('Change status'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Suspended'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Change status'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Suspended'));
+        await tester.pumpAndSettle();
 
-      // Confirmation copy must be honest about blast radius.
-      expect(
-        find.textContaining(
-          'billing and payment history are not altered',
-        ),
-        findsOneWidget,
-      );
-      final confirm = find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.widgetWithText(TextButton, 'Change status'),
-      );
-      await tester.tap(confirm);
-      await tester.pumpAndSettle();
+        // Confirmation copy must be honest about blast radius.
+        expect(
+          find.textContaining('billing and payment history are not altered'),
+          findsOneWidget,
+        );
+        final confirm = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(TextButton, 'Change status'),
+        );
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
 
-      expect(fake.mutations, ['status']);
-      expect(fake.mutatedIds, ['c-1']);
-      expect(fake.statuses, ['suspended']);
-      expect(find.text('Service status updated.'), findsOneWidget);
-      // Detail re-reads the canonical row after the mutation.
-      expect(fake.detailLoads, greaterThanOrEqualTo(2));
-      // Drain the SnackBar timer so the test ends without pending timers.
-      await tester.pump(const Duration(seconds: 6));
-      await tester.pumpAndSettle();
-      await tester.pumpWidget(const SizedBox());
-      state.dispose();
-    });
+        expect(fake.mutations, ['status']);
+        expect(fake.mutatedIds, ['c-1']);
+        expect(fake.statuses, ['suspended']);
+        expect(find.text('Service status updated.'), findsOneWidget);
+        // Detail re-reads the canonical row after the mutation.
+        expect(fake.detailLoads, greaterThanOrEqualTo(2));
+        // Drain the SnackBar timer so the test ends without pending timers.
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+        state.dispose();
+      },
+    );
 
-    testWidgets('29. staff without grants sees no mutation actions on detail', (tester) async {
+    testWidgets('29. staff without grants sees no mutation actions on detail', (
+      tester,
+    ) async {
       final fake = FakeMutationSession(
         context: ispStaffContext(permissions: const ['customers.view']),
         detail: extendedDetail(),
@@ -1031,42 +1084,42 @@ void main() {
       state.dispose();
     });
 
-    testWidgets('30. status refusal surfaces the typed message without a write', (tester) async {
-      final fake = FakeMutationSession(
-        context: ispAdminContext(),
-        detail: extendedDetail(),
-      );
-      fake.result = const CustomerMutationResult(
-        state: CustomerMutationState.restricted,
-        message:
-            'Subscription restricted: operational writes are disabled. '
-            'Contact platform support.',
-      );
-      final state = AppState(SnapshotRepository(), service: fake);
-      await tester.pumpWidget(
-        screenHost(state, const CustomerDetailScreen(customerId: 'c-1')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Change status'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Expired'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.widgetWithText(TextButton, 'Change status'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Status not changed'), findsOneWidget);
-      expect(
-        find.textContaining('Subscription restricted'),
-        findsOneWidget,
-      );
-      expect(fake.statuses, ['expired']); // the attempt happened…
-      expect(fake.detailLoads, 1); // …but the detail was NOT reloaded
-      await tester.pumpWidget(const SizedBox());
-      state.dispose();
-    });
+    testWidgets(
+      '30. status refusal surfaces the typed message without a write',
+      (tester) async {
+        final fake = FakeMutationSession(
+          context: ispAdminContext(),
+          detail: extendedDetail(),
+        );
+        fake.result = const CustomerMutationResult(
+          state: CustomerMutationState.restricted,
+          message:
+              'Subscription restricted: operational writes are disabled. '
+              'Contact platform support.',
+        );
+        final state = AppState(SnapshotRepository(), service: fake);
+        await tester.pumpWidget(
+          screenHost(state, const CustomerDetailScreen(customerId: 'c-1')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Change status'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Expired'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.widgetWithText(TextButton, 'Change status'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Status not changed'), findsOneWidget);
+        expect(find.textContaining('Subscription restricted'), findsOneWidget);
+        expect(fake.statuses, ['expired']); // the attempt happened…
+        expect(fake.detailLoads, 1); // …but the detail was NOT reloaded
+        await tester.pumpWidget(const SizedBox());
+        state.dispose();
+      },
+    );
   });
 }

@@ -241,10 +241,8 @@ class _RecordPaymentSelectorScreenState
 
   /// Selecting a row opens the EXISTING verified Record Payment form with
   /// the authoritative invoice id — no payment logic lives here.
-  void _select(IspInvoice invoice) => openPage(
-    context,
-    RecordPaymentScreen(invoiceId: invoice.id),
-  );
+  void _select(IspInvoice invoice) =>
+      openPage(context, RecordPaymentScreen(invoiceId: invoice.id));
 
   @override
   Widget build(BuildContext context) {
@@ -455,7 +453,10 @@ class _RecordPaymentSelectorScreenState
                     meta,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               ),
@@ -482,6 +483,5 @@ class _RecordPaymentSelectorScreenState
     );
   }
 
-  String _shortId(String id) =>
-      id.length > 12 ? '${id.substring(0, 12)}…' : id;
+  String _shortId(String id) => id.length > 12 ? '${id.substring(0, 12)}…' : id;
 }

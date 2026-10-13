@@ -445,7 +445,7 @@ class _IspPaymentsScreenState extends State<IspPaymentsScreen> {
                 message: _hasSearchOrFilter
                     ? 'No payments match your search.'
                     : 'No payments yet. They appear here as soon as your ISP '
-                        'collects one.',
+                          'collects one.',
                 onRetry: _reload,
                 empty: true,
               ),
@@ -566,7 +566,10 @@ class _IspPaymentsScreenState extends State<IspPaymentsScreen> {
                     meta,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               ),
@@ -593,6 +596,5 @@ class _IspPaymentsScreenState extends State<IspPaymentsScreen> {
     );
   }
 
-  String _shortId(String id) =>
-      id.length > 12 ? '${id.substring(0, 12)}…' : id;
+  String _shortId(String id) => id.length > 12 ? '${id.substring(0, 12)}…' : id;
 }

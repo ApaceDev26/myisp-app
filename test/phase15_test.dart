@@ -46,8 +46,7 @@ IspStaffSummary alice({Set<String>? permissions}) => IspStaffSummary(
   role: 'billing',
   status: 'active',
   permissions:
-      permissions ??
-      const {'dashboard.view', 'billing.view', 'payments.view'},
+      permissions ?? const {'dashboard.view', 'billing.view', 'payments.view'},
   joinedAt: DateTime.utc(2026, 1, 15),
 );
 
@@ -195,9 +194,7 @@ class FakeStaffSession extends UnconnectedPortalService
     for (final member in members) {
       if (member.id == staffId) return member;
     }
-    throw const PortalFailure(
-      'Staff member not found or no longer available.',
-    );
+    throw const PortalFailure('Staff member not found or no longer available.');
   }
 
   @override
@@ -247,10 +244,7 @@ class FakeStaffSession extends UnconnectedPortalService
     if (result != null) return result!;
     for (var i = 0; i < members.length; i++) {
       if (members[i].id == staffId) {
-        members[i] = _with(
-          members[i],
-          status: enabled ? 'active' : 'inactive',
-        );
+        members[i] = _with(members[i], status: enabled ? 'active' : 'inactive');
       }
     }
     return StaffMutationResult(
@@ -306,17 +300,19 @@ void main() {
     expect(item!.label, 'Staff');
     expect(item.requiredPermission, 'staff.view');
     expect(item.section, 'Team');
-    expect(RouteGuard.decideById(ispAdminContext(), 'tenant.staff').allowed, isTrue);
+    expect(
+      RouteGuard.decideById(ispAdminContext(), 'tenant.staff').allowed,
+      isTrue,
+    );
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     // The drawer builds lazily — scroll until the Team section is onscreen.
     await tester.drag(find.byType(ListView).first, const Offset(0, -400));
     await tester.pumpAndSettle();
-    final tiles =
-        tester
-            .widgetList<ListTile>(find.byType(ListTile))
-            .map((tile) => (tile.title as Text?)?.data)
-            .toList();
+    final tiles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title as Text?)?.data)
+        .toList();
     expect(tiles, contains('Staff'));
     await tester.tap(find.widgetWithText(ListTile, 'Staff'));
     await tester.pumpAndSettle();
@@ -338,9 +334,7 @@ void main() {
     expect(find.byType(StaffListScreen), findsNothing);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(
-      bar.destinations
-          .map((d) => (d as NavigationDestination).label)
-          .toList(),
+      bar.destinations.map((d) => (d as NavigationDestination).label).toList(),
       isNot(contains('Staff')),
     );
     await tester.pumpWidget(const SizedBox());
@@ -457,10 +451,9 @@ void main() {
   // before any RPC), and a missing tenant fails closed at sign-in.
   // ---------------------------------------------------------------------------
   test('6. missing permission or tenant issues ZERO staff calls', () async {
-    final h =
-        Harness()
-          ..role = 'isp_employee'
-          ..permissions = const ['customers.view'];
+    final h = Harness()
+      ..role = 'isp_employee'
+      ..permissions = const ['customers.view'];
     await h.login();
     await expectLater(
       h.api.loadIspStaff(const IspStaffQuery()),
@@ -470,10 +463,9 @@ void main() {
       const StaffInviteDraft(name: 'X', email: 'x@y.test', role: 'billing'),
     );
     expect(add.state, StaffMutationState.permissionDenied);
-    final update = await h.api.updateStaffPermissions(
-      aliceId,
-      const {'staff.view'},
-    );
+    final update = await h.api.updateStaffPermissions(aliceId, const {
+      'staff.view',
+    });
     expect(update.state, StaffMutationState.permissionDenied);
     final disable = await h.api.setStaffStatus(aliceId, enabled: false);
     expect(disable.state, StaffMutationState.permissionDenied);
@@ -485,7 +477,9 @@ void main() {
 
     // Missing tenant: sign-in itself fails closed, so no staff data call
     // can ever be attempted afterwards.
-    final h2 = Harness()..role = 'isp_admin'..omitTenant = true;
+    final h2 = Harness()
+      ..role = 'isp_admin'
+      ..omitTenant = true;
     await expectLater(h2.login(), throwsA(isA<PortalFailure>()));
     await expectLater(
       h2.api.loadIspStaff(const IspStaffQuery()),
@@ -631,7 +625,10 @@ void main() {
     // Owner is never assignable; employees are never offered admin.
     expect(StaffRoles.isAssignable('owner'), isFalse);
     expect(StaffRoles.isAssignable('admin'), isTrue);
-    expect(StaffRoles.assignable.any((option) => option.id == 'admin'), isFalse);
+    expect(
+      StaffRoles.assignable.any((option) => option.id == 'admin'),
+      isFalse,
+    );
   });
 
   testWidgets('13. save issues exactly one mutation with a sanitized draft', (
@@ -649,7 +646,9 @@ void main() {
       ' Nadia@MyISP.local ',
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Billing Staff'));
+    await tester.ensureVisible(
+      find.widgetWithText(FilterChip, 'Billing Staff'),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'Billing Staff'));
     await tester.pumpAndSettle();
@@ -677,7 +676,10 @@ void main() {
     await tester.pumpWidget(screenHost(state, const StaffFormScreen()));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Nadia Haq');
-    await tester.enterText(find.byType(TextFormField).at(1), 'nadia@myisp.local');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'nadia@myisp.local',
+    );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Add staff member'));
     await tester.pumpAndSettle();
@@ -690,9 +692,9 @@ void main() {
     // The button is disabled while the first attempt is in flight, so a
     // second tap cannot start another mutation.
     expect(
-      tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Adding…'),
-      ).onPressed,
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Adding…'))
+          .onPressed,
       isNull,
     );
     await tester.tap(find.text('Adding…'));
@@ -710,9 +712,7 @@ void main() {
   // 15–22. Detail: same-tenant resolution, authorization-gated actions,
   // refresh-after-mutation, confirmation, protections.
   // ---------------------------------------------------------------------------
-  testWidgets('15. staff detail loads the same-tenant member', (
-    tester,
-  ) async {
+  testWidgets('15. staff detail loads the same-tenant member', (tester) async {
     final fake = FakeStaffSession(members: [alice()]);
     final state = AppState(SnapshotRepository(), service: fake);
     await tester.pumpWidget(
@@ -731,9 +731,7 @@ void main() {
     state.dispose();
   });
 
-  testWidgets('16. forged or cross-tenant detail fails closed', (
-    tester,
-  ) async {
+  testWidgets('16. forged or cross-tenant detail fails closed', (tester) async {
     final fake = FakeStaffSession(members: [alice()]);
     final state = AppState(SnapshotRepository(), service: fake);
     await tester.pumpWidget(
@@ -768,7 +766,8 @@ void main() {
       expect(
         find.text('Edit permissions'),
         expected ? findsOneWidget : findsNothing,
-        reason: 'role ${context.role} perms ${context.permissions} '
+        reason:
+            'role ${context.role} perms ${context.permissions} '
             'target ${member.role} self ${context.staffId == member.id}',
       );
       expect(
@@ -819,12 +818,14 @@ void main() {
     await tester.pumpWidget(screenHost(state, const StaffListScreen()));
     await tester.pumpAndSettle();
     expect(fake.listLoads, 1);
-    expect(find.text('View dashboard, View billing & due lists +1 more'),
-        findsOneWidget);
-    final first = await state.updateStaffPermissions(
-      aliceId,
-      const {'dashboard.view', 'payments.view'},
+    expect(
+      find.text('View dashboard, View billing & due lists +1 more'),
+      findsOneWidget,
     );
+    final first = await state.updateStaffPermissions(aliceId, const {
+      'dashboard.view',
+      'payments.view',
+    });
     expect(first.isSuccess, isTrue);
     await tester.pump();
     await tester.pumpAndSettle();
@@ -851,7 +852,10 @@ void main() {
     await tester.tap(find.text('Save permissions'));
     await tester.pumpAndSettle();
     expect(fake.permissionTargets, [aliceId]);
-    expect(fake.lastPermissions, containsAll(['dashboard.view', 'payments.view', 'staff.view']));
+    expect(
+      fake.lastPermissions,
+      containsAll(['dashboard.view', 'payments.view', 'staff.view']),
+    );
     expect(find.text('Permissions updated.'), findsOneWidget);
     expect(fake.detailLoads, 2, reason: 'covered detail re-read on revision');
     await tester.tap(find.text('Done'));
@@ -947,10 +951,7 @@ void main() {
       service: FakeStaffSession(members: [alice()]),
     );
     await tester.pumpWidget(
-      screenHost(
-        state2,
-        StaffPermissionsScreen(member: alice()),
-      ),
+      screenHost(state2, StaffPermissionsScreen(member: alice())),
     );
     await tester.pumpAndSettle();
     expect(find.byType(DropdownButtonFormField<String>), findsNothing);
@@ -968,7 +969,9 @@ void main() {
         message: 'The last administrator of an ISP cannot be disabled.',
       );
     final state = AppState(SnapshotRepository(), service: fake);
-    await tester.pumpWidget(screenHost(state, StaffDetailScreen(staffId: danId)));
+    await tester.pumpWidget(
+      screenHost(state, StaffDetailScreen(staffId: danId)),
+    );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Disable access'));
     await tester.pumpAndSettle();
@@ -997,25 +1000,27 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final fake = FakeStaffSession(members: [
-      alice(),
-      bob(),
-      IspStaffSummary(
-        id: ownerMemberId,
-        name: 'Muhammad Abdul Rahman Chowdhury',
-        email: 'muhammad.abdul.rahman.chowdhury@very-long-domain.myisp.local',
-        phone: '+8801711000999',
-        role: 'support',
-        status: 'active',
-        permissions: const {
-          'dashboard.view',
-          'customers.view',
-          'customers.edit',
-          'staff.view',
-        },
-        joinedAt: DateTime.utc(2026, 3, 1),
-      ),
-    ]);
+    final fake = FakeStaffSession(
+      members: [
+        alice(),
+        bob(),
+        IspStaffSummary(
+          id: ownerMemberId,
+          name: 'Muhammad Abdul Rahman Chowdhury',
+          email: 'muhammad.abdul.rahman.chowdhury@very-long-domain.myisp.local',
+          phone: '+8801711000999',
+          role: 'support',
+          status: 'active',
+          permissions: const {
+            'dashboard.view',
+            'customers.view',
+            'customers.edit',
+            'staff.view',
+          },
+          joinedAt: DateTime.utc(2026, 3, 1),
+        ),
+      ],
+    );
     final state = AppState(SnapshotRepository(), service: fake);
     await tester.pumpWidget(screenHost(state, const StaffListScreen()));
     await tester.pumpAndSettle();
@@ -1064,11 +1069,10 @@ void main() {
     expect(allowedIds(fake.context!), isNot(contains('tenant.staff')));
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    var tiles =
-        tester
-            .widgetList<ListTile>(find.byType(ListTile))
-            .map((tile) => (tile.title as Text?)?.data)
-            .toList();
+    var tiles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title as Text?)?.data)
+        .toList();
     expect(tiles, isNot(contains('Staff')));
     // The affected account's next context refresh carries the new grants.
     fake.context = ispStaffContext(
@@ -1080,11 +1084,10 @@ void main() {
     expect(allowedIds(fake.context!), contains('tenant.staff'));
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    tiles =
-        tester
-            .widgetList<ListTile>(find.byType(ListTile))
-            .map((tile) => (tile.title as Text?)?.data)
-            .toList();
+    tiles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title as Text?)?.data)
+        .toList();
     expect(tiles, contains('Staff'));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
@@ -1095,30 +1098,33 @@ void main() {
   // 13/26–28. REAL service (mock HTTP harness): payload contract, envelope
   // parsing, code→state mapping and the bounded detail walk.
   // ---------------------------------------------------------------------------
-  test('26. service: add issues one RPC, sanitized, tenant never travels', () async {
-    final h = Harness()..role = 'isp_admin';
-    await h.login();
-    final result = await h.api.addTenantStaff(
-      const StaffInviteDraft(
-        name: '  Nadia Haq  ',
-        email: ' Nadia@MyISP.local ',
-        role: 'support',
-        permissions: {'staff.view', 'dashboard.view'},
-      ),
-    );
-    expect(result.isSuccess, isTrue);
-    expect(result.message, 'Staff member added.');
-    expect(h.staffRpcCount('add_tenant_staff'), 1);
-    final sent = jsonDecode(h.requests.last.body) as Map<String, dynamic>;
-    expect(sent['p_email'], 'nadia@myisp.local');
-    expect(sent['p_name'], 'Nadia Haq');
-    expect(sent['p_role'], 'support');
-    expect(sent['p_permissions'], ['dashboard.view', 'staff.view']);
-    // The tenant id and any password NEVER travel from the client.
-    expect(sent.containsKey('p_tenant'), isFalse);
-    expect(sent.containsKey('p_password'), isFalse);
-    await h.client.dispose();
-  });
+  test(
+    '26. service: add issues one RPC, sanitized, tenant never travels',
+    () async {
+      final h = Harness()..role = 'isp_admin';
+      await h.login();
+      final result = await h.api.addTenantStaff(
+        const StaffInviteDraft(
+          name: '  Nadia Haq  ',
+          email: ' Nadia@MyISP.local ',
+          role: 'support',
+          permissions: {'staff.view', 'dashboard.view'},
+        ),
+      );
+      expect(result.isSuccess, isTrue);
+      expect(result.message, 'Staff member added.');
+      expect(h.staffRpcCount('add_tenant_staff'), 1);
+      final sent = jsonDecode(h.requests.last.body) as Map<String, dynamic>;
+      expect(sent['p_email'], 'nadia@myisp.local');
+      expect(sent['p_name'], 'Nadia Haq');
+      expect(sent['p_role'], 'support');
+      expect(sent['p_permissions'], ['dashboard.view', 'staff.view']);
+      // The tenant id and any password NEVER travel from the client.
+      expect(sent.containsKey('p_tenant'), isFalse);
+      expect(sent.containsKey('p_password'), isFalse);
+      await h.client.dispose();
+    },
+  );
 
   test('27. service: every typed envelope code maps to its state', () async {
     const expectations = <String, StaffMutationState>{
@@ -1133,16 +1139,14 @@ void main() {
       'bogus_code': StaffMutationState.backendError,
     };
     for (final entry in expectations.entries) {
-      final h =
-          Harness()
-            ..role = 'isp_admin'
-            ..staffMutationForceCode = entry.key
-            ..staffMutationMessage = 'safe copy for ${entry.key}';
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..staffMutationForceCode = entry.key
+        ..staffMutationMessage = 'safe copy for ${entry.key}';
       await h.login();
-      final result = await h.api.updateStaffPermissions(
-        aliceId,
-        const {'staff.view'},
-      );
+      final result = await h.api.updateStaffPermissions(aliceId, const {
+        'staff.view',
+      });
       expect(
         result.state,
         entry.value,
@@ -1154,76 +1158,87 @@ void main() {
     }
   });
 
-  test('28. service: detail resolves only tenant members, fails closed', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..staffRows = [
-            staffRow(aliceId, name: 'Alice Rahman', permissions: ['staff.view']),
-          ];
-    await h.login();
-    final found = await h.api.loadIspStaffDetail(aliceId);
-    expect(found.name, 'Alice Rahman');
-    expect(found.role, 'billing');
-    expect(found.permissions, {'staff.view'});
-    // Unknown-but-well-formed id: one bounded list walk, then fail closed.
-    await expectLater(
-      h.api.loadIspStaffDetail(forgedId),
-      throwsA(isA<PortalFailure>()),
-    );
-    // Malformed id: rejected client-side before ANY request.
-    await expectLater(
-      h.api.loadIspStaffDetail('not-a-uuid'),
-      throwsA(isA<PortalFailure>()),
-    );
-    expect(h.staffRpcCount('tenant_staff_list'), 2);
-    await h.client.dispose();
-  });
+  test(
+    '28. service: detail resolves only tenant members, fails closed',
+    () async {
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..staffRows = [
+          staffRow(aliceId, name: 'Alice Rahman', permissions: ['staff.view']),
+        ];
+      await h.login();
+      final found = await h.api.loadIspStaffDetail(aliceId);
+      expect(found.name, 'Alice Rahman');
+      expect(found.role, 'billing');
+      expect(found.permissions, {'staff.view'});
+      // Unknown-but-well-formed id: one bounded list walk, then fail closed.
+      await expectLater(
+        h.api.loadIspStaffDetail(forgedId),
+        throwsA(isA<PortalFailure>()),
+      );
+      // Malformed id: rejected client-side before ANY request.
+      await expectLater(
+        h.api.loadIspStaffDetail('not-a-uuid'),
+        throwsA(isA<PortalFailure>()),
+      );
+      expect(h.staffRpcCount('tenant_staff_list'), 2);
+      await h.client.dispose();
+    },
+  );
 
-  test('29. service: staff list parses the envelope and pushes filters', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..staffRows = [
-            staffRow(aliceId, name: 'Alice Rahman'),
-            staffRow(bobId, name: 'Bob Karim', status: 'inactive'),
-          ];
-    await h.login();
-    final page = await h.api.loadIspStaff(const IspStaffQuery(search: 'alice'));
-    expect(page.members, hasLength(1));
-    expect(page.members.single.name, 'Alice Rahman');
-    expect(page.total, 1);
-    expect(page.hasMore, isFalse);
-    final sent = jsonDecode(h.requests.last.body) as Map<String, dynamic>;
-    expect(sent['p_search'], 'alice');
-    expect(sent['p_status'], 'all');
-    expect(sent['p_limit'], IspStaffQuery.pageSize);
-    expect(sent.containsKey('p_tenant'), isFalse);
-    final active = await h.api.loadIspStaff(
-      const IspStaffQuery(status: 'active'),
-    );
-    expect(active.members.map((member) => member.id), [aliceId]);
-    expect(h.staffRpcCount('tenant_staff_list'), 2);
-    await h.client.dispose();
-  });
+  test(
+    '29. service: staff list parses the envelope and pushes filters',
+    () async {
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..staffRows = [
+          staffRow(aliceId, name: 'Alice Rahman'),
+          staffRow(bobId, name: 'Bob Karim', status: 'inactive'),
+        ];
+      await h.login();
+      final page = await h.api.loadIspStaff(
+        const IspStaffQuery(search: 'alice'),
+      );
+      expect(page.members, hasLength(1));
+      expect(page.members.single.name, 'Alice Rahman');
+      expect(page.total, 1);
+      expect(page.hasMore, isFalse);
+      final sent = jsonDecode(h.requests.last.body) as Map<String, dynamic>;
+      expect(sent['p_search'], 'alice');
+      expect(sent['p_status'], 'all');
+      expect(sent['p_limit'], IspStaffQuery.pageSize);
+      expect(sent.containsKey('p_tenant'), isFalse);
+      final active = await h.api.loadIspStaff(
+        const IspStaffQuery(status: 'active'),
+      );
+      expect(active.members.map((member) => member.id), [aliceId]);
+      expect(h.staffRpcCount('tenant_staff_list'), 2);
+      await h.client.dispose();
+    },
+  );
 
-  test('30. employee with staff.manage may manage through the service', () async {
-    final h =
-        Harness()
-          ..role = 'isp_employee'
-          ..permissions = const ['staff.view', 'staff.manage'];
-    await h.login();
-    final page = await h.api.loadIspStaff(const IspStaffQuery());
-    expect(page.members, isEmpty, reason: 'no fixture rows needed for the guard check');
-    final result = await h.api.updateStaffPermissions(
-      aliceId,
-      const {'dashboard.view'},
-    );
-    expect(result.isSuccess, isTrue);
-    expect(h.staffRpcCount('update_tenant_staff_permissions'), 1);
-    final disable = await h.api.setStaffStatus(aliceId, enabled: false);
-    expect(disable.isSuccess, isTrue);
-    expect(h.staffRpcCount('set_tenant_staff_status'), 1);
-    await h.client.dispose();
-  });
+  test(
+    '30. employee with staff.manage may manage through the service',
+    () async {
+      final h = Harness()
+        ..role = 'isp_employee'
+        ..permissions = const ['staff.view', 'staff.manage'];
+      await h.login();
+      final page = await h.api.loadIspStaff(const IspStaffQuery());
+      expect(
+        page.members,
+        isEmpty,
+        reason: 'no fixture rows needed for the guard check',
+      );
+      final result = await h.api.updateStaffPermissions(aliceId, const {
+        'dashboard.view',
+      });
+      expect(result.isSuccess, isTrue);
+      expect(h.staffRpcCount('update_tenant_staff_permissions'), 1);
+      final disable = await h.api.setStaffStatus(aliceId, enabled: false);
+      expect(disable.isSuccess, isTrue);
+      expect(h.staffRpcCount('set_tenant_staff_status'), 1);
+      await h.client.dispose();
+    },
+  );
 }

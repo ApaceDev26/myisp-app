@@ -186,7 +186,10 @@ class IspPaymentPage {
 /// feature or row is unavailable.
 @immutable
 class IspPaymentDetail {
-  const IspPaymentDetail({required this.payment, this.recentInvoices = const []});
+  const IspPaymentDetail({
+    required this.payment,
+    this.recentInvoices = const [],
+  });
 
   final IspPayment payment;
 

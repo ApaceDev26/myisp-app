@@ -414,17 +414,21 @@ Map<String, dynamic> defaultExpenseEnvelope(String rpc) => switch (rpc) {
 class Harness {
   bool mismatch = false, unavailable = false, invalid = false, billing = true;
   String role = 'customer';
+
   /// Admission scenarios: drop the tenant membership from the backend
   /// response, inject an authoritative account status, or hide the customer
   /// profile row.
   bool omitTenant = false;
   bool invalidCustomer = false;
   String? membershipStatus;
+
   /// Staff permission payload returned by `tenant_context` (ISP employee
   /// dashboard access tests). Null keeps the deny-all default.
   List<String>? permissions;
+
   /// Per-feature overrides for `tenant_feature_enabled`.
   final Map<String, bool> featureFlags = {};
+
   /// Record-payment mutation knobs (phase 10).
   /// - [missConditionalUpdate]: the bills UPDATE predicate matched zero
   ///   rows — a rival collector committed first; [rivalPaid] is then the
@@ -438,6 +442,7 @@ class Harness {
   num? rivalPaid;
   String? paymentsInsertError;
   bool failRollback = false;
+
   /// Phase-11 knobs: the ONE atomic `record_tenant_payment` RPC.
   /// - [rpcError]: every RPC call fails with this SQLSTATE-shaped error
   ///   (the transaction rolls back, so no fixture row changes) — the
@@ -448,11 +453,13 @@ class Harness {
   ///   settlement outcomes), so every code→state mapping stays testable.
   String? rpcError;
   String? rpcForceCode;
+
   /// Applied attempts by idempotency key: key → (payload signature,
   /// envelope). A retried attempt replays the stored envelope; the same
   /// key with a changed payload conflicts — the server's dedup, exercised
   /// here exactly as the deployed RPC implements it.
   final _rpcApplied = <String, (String, Map<String, dynamic>)>{};
+
   /// Phase-12 knobs: the tenant-scoped customer mutations.
   /// - [customerMutationError]: the create/update RPC fails with this
   ///   SQLSTATE-shaped transport error (nothing is written) — the message
@@ -466,6 +473,7 @@ class Harness {
   String customerMutationErrorMessage = 'unexpected error while writing';
   String? customerMutationForceCode;
   String? statusRpcError;
+
   /// Phase-15 knobs: the tenant staff & permissions RPCs.
   /// - [staffListError]: `tenant_staff_list` fails with this SQLSTATE
   ///   transport error (e.g. 42501) before any row is returned.
@@ -479,12 +487,14 @@ class Harness {
   String? staffListError;
   String? staffMutationForceCode;
   String staffMutationMessage = 'unexpected error while writing';
+
   /// How many times one staff RPC was invoked — the security-critical
   /// "exactly one mutation / zero denied requests" assertion.
   int staffRpcCount(String rpc) => [
     for (final r in requests)
       if (r.method == 'POST' && r.url.path.endsWith('/$rpc')) r,
   ].length;
+
   /// Phase-16 knobs: the seven tenant report RPCs + the two platform
   /// report RPCs.
   /// - [reportEnvelopes]: per-RPC envelope fixtures; an unset RPC falls
@@ -498,6 +508,7 @@ class Harness {
   ///   platform screen must survive (metrics render, health omitted).
   final Map<String, Map<String, dynamic>> reportEnvelopes = {};
   String? reportRpcError;
+
   /// Phase-17 knobs: the six tenant expense RPCs. Same contract as
   /// [reportEnvelopes] — an unset RPC falls back to
   /// [defaultExpenseEnvelope] (a fully-shaped envelope, so screens parse
@@ -510,16 +521,19 @@ class Harness {
   Object? platformAutomation = platformAutomationFixture();
   bool platformAutomationMissing = false;
   String? platformReadError;
+
   /// Last request body per RPC endpoint — the p_from / p_to /
   /// p_offset_minutes sanity assertions (params must travel exactly as
   /// the client computed them).
   final Map<String, Map<String, dynamic>> rpcParams = {};
+
   /// How many times ANY RPC endpoint was invoked (phase-16: report call
   /// counts, "denied caller issues zero report calls").
   int rpcCount(String rpc) => [
     for (final r in requests)
       if (r.method == 'POST' && r.url.path.endsWith('/$rpc')) r,
   ].length;
+
   /// Tenant-scoped table fixtures. Customer admission keeps reading
   /// [customerRows] (single verified row); admin dashboard reads aggregate
   /// these lists like the real backend would.
@@ -633,9 +647,7 @@ class Harness {
         if (values.startsWith('(') && values.endsWith(')')) {
           values = values.substring(1, values.length - 1);
         }
-        final denied = [
-          for (final item in values.split(',')) unquote(item),
-        ];
+        final denied = [for (final item in values.split(',')) unquote(item)];
         result = [
           for (final row in result)
             if (row.containsKey(entry.key) &&
@@ -651,9 +663,7 @@ class Harness {
         if (values.startsWith('(') && values.endsWith(')')) {
           values = values.substring(1, values.length - 1);
         }
-        final allowed = [
-          for (final item in values.split(',')) unquote(item),
-        ];
+        final allowed = [for (final item in values.split(',')) unquote(item)];
         result = [
           for (final row in result)
             if (allowed.contains(row[entry.key]?.toString())) row,
@@ -710,8 +720,9 @@ class Harness {
       final descending = parts.length > 1 && parts[1] == 'desc';
       result = [...result]
         ..sort((a, b) {
-          final compare = (a[field]?.toString() ?? '')
-              .compareTo(b[field]?.toString() ?? '');
+          final compare = (a[field]?.toString() ?? '').compareTo(
+            b[field]?.toString() ?? '',
+          );
           return descending ? -compare : compare;
         });
     }
@@ -747,6 +758,7 @@ class Harness {
         : '$offset-${offset + sliced.length - 1}/$total';
     return (sliced, range);
   }
+
   late final client = SupabaseClient(
     'https://fixture.example',
     'public-key',
@@ -845,12 +857,17 @@ class Harness {
       // Typed `{items,total,offset,has_more}` envelope with the same
       // search/status/offset/limit semantics the deployed RPC applies.
       final staffBody = jsonDecode(req.body) as Map<String, dynamic>;
-      final term =
-          (staffBody['p_search'] ?? '').toString().trim().toLowerCase();
+      final term = (staffBody['p_search'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
       final wanted = (staffBody['p_status'] ?? 'all').toString();
       var rows = staffRows;
       if (wanted != 'all') {
-        rows = [for (final row in rows) if (row['status'] == wanted) row];
+        rows = [
+          for (final row in rows)
+            if (row['status'] == wanted) row,
+        ];
       }
       if (term.isNotEmpty) {
         rows = [
@@ -900,9 +917,7 @@ class Harness {
           if (path.endsWith('/update_tenant_staff_permissions'))
             'permissions': staffBody['p_permissions'] ?? <String>[],
           if (isStatus)
-            'status': staffBody['p_enabled'] == true
-                ? 'active'
-                : 'inactive',
+            'status': staffBody['p_enabled'] == true ? 'active' : 'inactive',
         };
       }
     } else if (path.endsWith('/customers')) {
@@ -921,8 +936,9 @@ class Harness {
         // The only invoice write the app performs: the conditional
         // record-payment credit (and its compensating rollback, which is
         // identified by its `paid=eq.` value predicate).
-        final isRollback =
-            (req.url.queryParameters['paid'] ?? '').startsWith('eq.');
+        final isRollback = (req.url.queryParameters['paid'] ?? '').startsWith(
+          'eq.',
+        );
         if (failRollback && isRollback) {
           return _error(req, 'XX000');
         }
@@ -1034,12 +1050,7 @@ class Harness {
       data = result.$1;
       if (result.$2 != null) headers['content-range'] = result.$2!;
     }
-    return http.Response(
-      jsonEncode(data),
-      200,
-      headers: headers,
-      request: req,
-    );
+    return http.Response(jsonEncode(data), 200, headers: headers, request: req);
   }
 
   /// PostgREST-shaped failure: non-2xx status + structured body, so the
@@ -1136,7 +1147,8 @@ class Harness {
       return _rpcEnvelope(
         ok: false,
         code: 'idempotency_conflict',
-        message: 'This idempotency key was already used for a different payment.',
+        message:
+            'This idempotency key was already used for a different payment.',
       );
     }
 
@@ -1203,7 +1215,8 @@ class Harness {
       return _rpcEnvelope(
         ok: false,
         code: 'amount_exceeds_due',
-        message: 'Payment amount exceeds the remaining due of ${_dueLabel(dueCents)}.',
+        message:
+            'Payment amount exceeds the remaining due of ${_dueLabel(dueCents)}.',
         invoice: invoiceRow,
         customer: customer,
       );
@@ -1267,10 +1280,8 @@ class Harness {
       'idempotency_conflict' =>
         'This idempotency key was already used for a different payment.',
       'feature_disabled' => 'This feature is unavailable for your ISP.',
-      'restricted' =>
-        'Subscription restricted: operational writes are disabled. Contact platform support.',
-      _ =>
-        'The payment could not be recorded. No changes were saved. Please try again.',
+      'restricted' => 'Subscription restricted: operational writes are disabled. Contact platform support.',
+      _ => 'The payment could not be recorded. No changes were saved. Please try again.',
     };
     return _rpcEnvelope(
       ok: false,
@@ -1302,8 +1313,7 @@ class Harness {
   String _customerCodeMessage(String code) => switch (code) {
     'permission_denied' => 'Your role cannot change customers.',
     'feature_disabled' => 'This feature is unavailable for your ISP.',
-    'restricted' =>
-      'Subscription restricted: operational writes are disabled. Contact platform support.',
+    'restricted' => 'Subscription restricted: operational writes are disabled. Contact platform support.',
     'invalid_package' =>
       'Selected package is unavailable. Choose another package.',
     'invalid_status' => 'Unknown service status.',
@@ -1312,8 +1322,7 @@ class Harness {
     'duplicate' => 'A matching record already exists.',
     'validation_failed' =>
       'Customer details are invalid. Please review the form and try again.',
-    _ =>
-      'The customer could not be saved. No changes were saved. Please try again.',
+    _ => 'The customer could not be saved. No changes were saved. Please try again.',
   };
 
   /// The deployed create_tenant_customer ladder against the fixtures:
@@ -1324,7 +1333,10 @@ class Harness {
     final params = jsonDecode(req.body) as Map<String, dynamic>;
     final name = (params['p_name'] ?? '').toString().trim();
     final phone = (params['p_phone'] ?? '').toString().trim();
-    final rawStatus = (params['p_status'] ?? '').toString().trim().toLowerCase();
+    final rawStatus = (params['p_status'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
     final status = rawStatus.isEmpty ? 'pending' : rawStatus;
     if (!_serviceStatuses.contains(status)) {
       return _customerEnvelope(
@@ -1455,8 +1467,7 @@ class Harness {
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     };
     customerRows = [
-      for (final row in customerRows)
-        row['id'] == target['id'] ? updated : row,
+      for (final row in customerRows) row['id'] == target['id'] ? updated : row,
     ];
     return _customerEnvelope(
       ok: true,
@@ -1888,17 +1899,20 @@ void main() {
     await h.client.dispose();
   });
 
-  test('valid Super Admin Employee is admitted without an ISP tenant', () async {
-    final h = Harness()
-      ..role = 'super_admin_employee'
-      ..omitTenant = true;
-    await h.login();
-    expect(h.api.userContext?.role, AppRole.superAdminEmployee);
-    expect(h.api.userContext?.isResolved, isTrue);
-    expect(h.api.userContext?.hasTenant, isFalse);
-    expect(h.client.auth.currentSession, isNotNull);
-    await h.client.dispose();
-  });
+  test(
+    'valid Super Admin Employee is admitted without an ISP tenant',
+    () async {
+      final h = Harness()
+        ..role = 'super_admin_employee'
+        ..omitTenant = true;
+      await h.login();
+      expect(h.api.userContext?.role, AppRole.superAdminEmployee);
+      expect(h.api.userContext?.isResolved, isTrue);
+      expect(h.api.userContext?.hasTenant, isFalse);
+      expect(h.client.auth.currentSession, isNotNull);
+      await h.client.dispose();
+    },
+  );
 
   test('valid ISP Employee with tenant membership is admitted', () async {
     final h = Harness()..role = 'isp_employee';
@@ -1911,27 +1925,30 @@ void main() {
     await h.client.dispose();
   });
 
-  test('ISP Employee with zero permissions gets no protected navigation', () async {
-    final h = Harness()..role = 'isp_employee';
-    await h.login();
-    final context = h.api.userContext!;
-    expect(context.isResolved, isTrue);
-    expect(context.permissions, isEmpty);
-    expect(context.can('customers.view'), isFalse);
-    final ids = [
-      for (final item in RoleNavigationConfig.allowedFor(context)) item.id,
-    ];
-    expect(ids, ['tenant.profile']);
-    expect(
-      RouteGuard.decideById(context, 'tenant.customers').denial,
-      AccessDenial.missingPermission,
-    );
-    expect(
-      RouteGuard.decideById(context, 'tenant.settings').denial,
-      AccessDenial.missingPermission,
-    );
-    await h.client.dispose();
-  });
+  test(
+    'ISP Employee with zero permissions gets no protected navigation',
+    () async {
+      final h = Harness()..role = 'isp_employee';
+      await h.login();
+      final context = h.api.userContext!;
+      expect(context.isResolved, isTrue);
+      expect(context.permissions, isEmpty);
+      expect(context.can('customers.view'), isFalse);
+      final ids = [
+        for (final item in RoleNavigationConfig.allowedFor(context)) item.id,
+      ];
+      expect(ids, ['tenant.profile']);
+      expect(
+        RouteGuard.decideById(context, 'tenant.customers').denial,
+        AccessDenial.missingPermission,
+      );
+      expect(
+        RouteGuard.decideById(context, 'tenant.settings').denial,
+        AccessDenial.missingPermission,
+      );
+      await h.client.dispose();
+    },
+  );
 
   test('invalid customer profile remains rejected', () async {
     final h = Harness()..invalidCustomer = true;
@@ -1945,19 +1962,22 @@ void main() {
     await h.client.dispose();
   });
 
-  test('inactive privileged account is rejected when status is authoritative', () async {
-    final h = Harness()
-      ..role = 'isp_admin'
-      ..membershipStatus = 'suspended';
-    await h.api.discover('ISPA');
-    await expectLater(
-      h.api.authenticate('customer@example.test', 'password'),
-      throwsA(isA<PortalFailure>()),
-    );
-    expect(h.api.userContext, isNull);
-    expect(h.client.auth.currentSession, isNull);
-    await h.client.dispose();
-  });
+  test(
+    'inactive privileged account is rejected when status is authoritative',
+    () async {
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..membershipStatus = 'suspended';
+      await h.api.discover('ISPA');
+      await expectLater(
+        h.api.authenticate('customer@example.test', 'password'),
+        throwsA(isA<PortalFailure>()),
+      );
+      expect(h.api.userContext, isNull);
+      expect(h.client.auth.currentSession, isNull);
+      await h.client.dispose();
+    },
+  );
 
   test('unauthenticated and unresolved contexts are never admitted', () {
     final unauthenticated = AdmissionPolicy.evaluate(authenticated: false);
@@ -1992,7 +2012,9 @@ void main() {
     await h.client.dispose();
   });
 
-  testWidgets('admitted ISP Admin lands in the ISP Admin shell', (tester) async {
+  testWidgets('admitted ISP Admin lands in the ISP Admin shell', (
+    tester,
+  ) async {
     // The service/session must live in the real (non fake-async) zone so its
     // teardown can complete inside runAsync.
     late final Harness h;
@@ -2023,7 +2045,10 @@ void main() {
     });
     expect(state.userContext?.role, AppRole.ispAdmin);
     await tester.pumpWidget(
-      AppScope(state: state, child: MaterialApp(home: resolveLanding(state))),
+      AppScope(
+        state: state,
+        child: MaterialApp(home: resolveLanding(state)),
+      ),
     );
     // The dashboard future was primed in the real zone (runAsync above), and
     // Dart delivers listeners of an already-completed future on the completing
@@ -2057,15 +2082,9 @@ void main() {
       findsOneWidget,
     );
     // …and so does the payments module (a real screen since this phase).
-    expect(
-      find.byType(IspPaymentsScreen, skipOffstage: false),
-      findsOneWidget,
-    );
+    expect(find.byType(IspPaymentsScreen, skipOffstage: false), findsOneWidget);
     // …and the due / overdue collections workspace.
-    expect(
-      find.byType(IspDueScreen, skipOffstage: false),
-      findsOneWidget,
-    );
+    expect(find.byType(IspDueScreen, skipOffstage: false), findsOneWidget);
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),

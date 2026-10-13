@@ -143,26 +143,17 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 const SizedBox(height: 10),
                 Text(
                   result.message,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.navy,
-                  ),
+                  style: const TextStyle(fontSize: 13, color: AppColors.navy),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 14),
           if (!success) ...[
-            PrimaryButton(
-              'Try again',
-              onPressed: _submitting ? null : _retry,
-            ),
+            PrimaryButton('Try again', onPressed: _submitting ? null : _retry),
             const SizedBox(height: 10),
           ],
-          PrimaryButton(
-            'Done',
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+          PrimaryButton('Done', onPressed: () => Navigator.of(context).pop()),
         ],
       ),
     );
@@ -201,8 +192,7 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 hintText: 'Full name of the staff member',
                 isDense: true,
               ),
-              validator: (value) =>
-                  StaffMutationRules.nameError(value ?? ''),
+              validator: (value) => StaffMutationRules.nameError(value ?? ''),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -215,8 +205,7 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 hintText: 'Email of their My ISP account',
                 isDense: true,
               ),
-              validator: (value) =>
-                  StaffMutationRules.emailError(value ?? ''),
+              validator: (value) => StaffMutationRules.emailError(value ?? ''),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -289,10 +278,7 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 ),
                 child: Text(
                   _error!,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.red,
-                  ),
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.red),
                 ),
               ),
             ],
@@ -375,10 +361,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
           children: [
             Text(
               member.name.isNotEmpty ? member.name : 'Staff member',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             Text(
               '${member.roleLabel} • ${member.statusLabel}',
@@ -471,10 +454,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
                   // refusals arrive as readable envelope messages).
                   Text(
                     result.message,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.navy,
-                    ),
+                    style: const TextStyle(fontSize: 13, color: AppColors.navy),
                   ),
                 ],
               ),
@@ -487,10 +467,7 @@ class _StaffPermissionsScreenState extends State<StaffPermissionsScreen> {
               ),
               const SizedBox(height: 10),
             ],
-            PrimaryButton(
-              'Done',
-              onPressed: () => Navigator.of(context).pop(),
-            ),
+            PrimaryButton('Done', onPressed: () => Navigator.of(context).pop()),
           ],
         ),
       ),

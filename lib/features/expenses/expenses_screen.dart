@@ -159,9 +159,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   Future<void> _loadCategories(AppState state, {bool refresh = false}) async {
     try {
-      final categories = await state.loadIspExpenseCategories(
-        refresh: refresh,
-      );
+      final categories = await state.loadIspExpenseCategories(refresh: refresh);
       if (!mounted) return;
       setState(() => _categories = categories);
     } catch (_) {
@@ -300,9 +298,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final canCreate = ExpenseAccess.canCreate(
-      AppScope.of(context).userContext,
-    );
+    final canCreate = ExpenseAccess.canCreate(AppScope.of(context).userContext);
     final canManageCategories = ExpenseAccess.canEdit(
       AppScope.of(context).userContext,
     );
@@ -325,7 +321,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             tooltip: AppStrings.text(context, 'Add expense'),
             icon: const Icon(Icons.add, size: 24),
             onPressed: () => _openForm(),
-          ),      ],
+          ),
+      ],
       body: Column(
         children: [
           _buildSearchField(context),
@@ -533,10 +530,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return _scrollable(const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: LoadingCards(),
-          ));
+          return _scrollable(
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: LoadingCards(),
+            ),
+          );
         }
         if (snapshot.hasError) {
           return _scrollable(
@@ -557,7 +556,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 message: _hasSearchOrFilter
                     ? 'No expenses match your search.'
                     : 'No expenses yet. They appear here as soon as one is '
-                        'recorded.',
+                          'recorded.',
                 onRetry: _reload,
                 empty: true,
               ),
@@ -683,7 +682,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     meta,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               ),
@@ -713,6 +715,5 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     );
   }
 
-  String _shortId(String id) =>
-      id.length > 12 ? '${id.substring(0, 12)}…' : id;
+  String _shortId(String id) => id.length > 12 ? '${id.substring(0, 12)}…' : id;
 }

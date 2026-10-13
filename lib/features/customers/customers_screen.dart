@@ -265,10 +265,7 @@ class _IspCustomersScreenState extends State<IspCustomersScreen> {
       onSubmitted: (_) => _submitSearch(),
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
-        hintText: AppStrings.text(
-          context,
-          'Search name, ID, phone or email',
-        ),
+        hintText: AppStrings.text(context, 'Search name, ID, phone or email'),
         prefixIcon: const Icon(Icons.search, size: 20),
         suffixIcon: _searchController.text.isEmpty
             ? null
@@ -383,7 +380,7 @@ class _IspCustomersScreenState extends State<IspCustomersScreen> {
                 message: _hasSearchOrFilter
                     ? 'No customers match your search.'
                     : 'No customers yet. They appear here as soon as they '
-                        'are added by your ISP.',
+                          'are added by your ISP.',
                 onRetry: _reload,
                 empty: true,
               ),
@@ -506,7 +503,10 @@ class _IspCustomersScreenState extends State<IspCustomersScreen> {
                     meta,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               ),
@@ -549,6 +549,5 @@ class _IspCustomersScreenState extends State<IspCustomersScreen> {
     );
   }
 
-  String _shortId(String id) =>
-      id.length > 12 ? '${id.substring(0, 12)}…' : id;
+  String _shortId(String id) => id.length > 12 ? '${id.substring(0, 12)}…' : id;
 }

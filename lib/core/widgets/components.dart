@@ -328,9 +328,11 @@ class PaymentItem extends StatelessWidget {
           // Server-authoritative status; demo fixtures default to Successful.
           payment.status,
           style: TextStyle(
-            color: ['successful', 'verified'].contains(
-                  payment.status.toLowerCase(),
-                )
+            color:
+                [
+                  'successful',
+                  'verified',
+                ].contains(payment.status.toLowerCase())
                 ? AppColors.green
                 : AppColors.muted,
             fontSize: 11,

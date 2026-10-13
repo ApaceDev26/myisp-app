@@ -125,9 +125,8 @@ class _RoleAppShellState extends State<RoleAppShell> {
               backgroundColor: AppColors.blue.withValues(alpha: .12),
               child: const Icon(Icons.person, size: 18, color: AppColors.blue),
             ),
-            onPressed: () => setState(
-              () => _selectedId = '${_idPrefix()}.profile',
-            ),
+            onPressed: () =>
+                setState(() => _selectedId = '${_idPrefix()}.profile'),
           ),
         ],
       ),
@@ -178,22 +177,18 @@ class _RoleAppShellState extends State<RoleAppShell> {
   /// tenant/branding name for the ISP workspace.
   String _contextLabel(AppState state) => switch (widget.workspace) {
     AppWorkspace.platform => 'Platform Control',
-    AppWorkspace.tenant => state.branding.name == 'My ISP'
-        ? 'ISP Workspace'
-        : state.branding.name,
+    AppWorkspace.tenant =>
+      state.branding.name == 'My ISP' ? 'ISP Workspace' : state.branding.name,
   };
 
   /// Stable id prefix of the current workspace ('platform' / 'tenant').
-  String _idPrefix() => widget.workspace == AppWorkspace.platform
-      ? 'platform'
-      : 'tenant';
+  String _idPrefix() =>
+      widget.workspace == AppWorkspace.platform ? 'platform' : 'tenant';
 
   /// Opens the notifications module when this context may see it; otherwise
   /// a harmless status message — never a dead or unauthorized destination.
   void _openNotifications(List<AppNavigationItem> allowed) {
-    final target = allowed.where(
-      (item) => item.id.endsWith('.notifications'),
-    );
+    final target = allowed.where((item) => item.id.endsWith('.notifications'));
     if (target.isNotEmpty) {
       setState(() => _selectedId = target.first.id);
       return;
@@ -369,10 +364,12 @@ class _RoleAppShellState extends State<RoleAppShell> {
       if (section == null) {
         loose.add(item);
       } else {
-        grouped.putIfAbsent(section, () {
-          order.add(section);
-          return <AppNavigationItem>[];
-        }).add(item);
+        grouped
+            .putIfAbsent(section, () {
+              order.add(section);
+              return <AppNavigationItem>[];
+            })
+            .add(item);
       }
     }
     return [

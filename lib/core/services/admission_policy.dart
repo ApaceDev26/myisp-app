@@ -106,21 +106,23 @@ class AdmissionPolicy {
       );
     }
     return switch (context.role) {
-      AppRole.customer => context.exposesCustomerPortal
-          ? AdmissionResult.admitted(context)
-          : const AdmissionResult._(
-              AdmissionStatus.missingMembership,
-              'No enabled customer profile was found. Contact your ISP.',
-            ),
-      AppRole.ispAdmin || AppRole.ispEmployee => context.hasTenant
-          ? AdmissionResult.admitted(context)
-          : const AdmissionResult._(
-              AdmissionStatus.missingTenant,
-              'A valid account membership is required.',
-            ),
+      AppRole.customer =>
+        context.exposesCustomerPortal
+            ? AdmissionResult.admitted(context)
+            : const AdmissionResult._(
+                AdmissionStatus.missingMembership,
+                'No enabled customer profile was found. Contact your ISP.',
+              ),
+      AppRole.ispAdmin || AppRole.ispEmployee =>
+        context.hasTenant
+            ? AdmissionResult.admitted(context)
+            : const AdmissionResult._(
+                AdmissionStatus.missingTenant,
+                'A valid account membership is required.',
+              ),
       // Platform-level roles are never artificially bound to an ISP tenant.
-      AppRole.superAdmin || AppRole.superAdminEmployee =>
-        AdmissionResult.admitted(context),
+      AppRole.superAdmin ||
+      AppRole.superAdminEmployee => AdmissionResult.admitted(context),
       AppRole.unknown => const AdmissionResult._(
         AdmissionStatus.unresolvedRole,
         'We could not verify your account access. Contact your ISP.',

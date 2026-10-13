@@ -43,6 +43,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   IspPaymentMethod _method = IspPaymentMethod.cash;
   RecordPaymentResult? _result;
   num _submittedAmount = 0;
+
   /// Idempotency key of the CURRENT logical attempt; null = "generate a
   /// fresh one on the next submit". One attempt spans a submit and any
   /// "Try again" of the unchanged form, so a retry of an attempt that
@@ -86,9 +87,8 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   }
 
   Future<IspInvoiceDetail> _loadContext() {
-    final future = AppScope.of(
-      context,
-    ).service.loadIspInvoiceDetail(widget.invoiceId);
+    final future = AppScope.of(context).service
+        .loadIspInvoiceDetail(widget.invoiceId);
     // A retry can start from a tap before the FutureBuilder subscribes.
     future.ignore();
     return future;
@@ -104,8 +104,8 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final parsed = num.tryParse(_amountController.text.trim());
     if (parsed == null) return;
-    final idempotencyKey =
-        _idempotencyKey ??= RecordPaymentRules.newIdempotencyKey();
+    final idempotencyKey = _idempotencyKey ??=
+        RecordPaymentRules.newIdempotencyKey();
     setState(() {
       _submitting = true;
     });
@@ -307,10 +307,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _kv(
-                  'Customer',
-                  invoice.customerName ?? invoice.customerId,
-                ),
+                _kv('Customer', invoice.customerName ?? invoice.customerId),
                 if (invoice.customerPhone != null)
                   _kv('Phone', invoice.customerPhone!),
                 _kv('Invoice', invoice.id),

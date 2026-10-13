@@ -326,8 +326,7 @@ abstract final class StaffRoles {
 
   static const List<StaffRoleOption> all = [administrator, ...assignable];
 
-  static bool isAssignable(String id) =>
-      all.any((option) => option.id == id);
+  static bool isAssignable(String id) => all.any((option) => option.id == id);
 
   static StaffRoleOption? byId(String id) {
     for (final option in all) {
@@ -494,9 +493,8 @@ abstract final class StaffMutationRules {
     return null;
   }
 
-  static String? roleError(String value) => StaffRoles.isAssignable(value)
-      ? null
-      : 'Choose a staff role.';
+  static String? roleError(String value) =>
+      StaffRoles.isAssignable(value) ? null : 'Choose a staff role.';
 }
 
 /// One add/invite payload for `add_tenant_staff`. No password is ever

@@ -57,8 +57,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       _canEdit = CustomerMutationAccess.canEdit(state.userContext);
       _canStatus = CustomerMutationAccess.canChangeStatus(state.userContext);
       _future = _load();
-    } else if (revision != _revision ||
-        customerRevision != _customerRevision) {
+    } else if (revision != _revision || customerRevision != _customerRevision) {
       // A payment, customer edit or status change landed: re-read so the
       // profile, status and billing summaries on this account can never
       // stay stale after a mutation.
@@ -69,9 +68,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   }
 
   Future<IspCustomerDetail> _load() {
-    final future = AppScope.of(
-      context,
-    ).service.loadIspCustomerDetail(widget.customerId);
+    final future = AppScope.of(context).service
+        .loadIspCustomerDetail(widget.customerId);
     // A retry triggered from a tap can fail before the FutureBuilder
     // subscribes on the next frame; mark the error handled for the zone
     // without hiding it from that later subscriber.
@@ -118,7 +116,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 ListTile(
                   dense: true,
                   leading: value == current
-                      ? const Icon(Icons.check, size: 18, color: AppColors.green)
+                      ? const Icon(
+                          Icons.check,
+                          size: 18,
+                          color: AppColors.green,
+                        )
                       : const SizedBox(width: 18),
                   title: Text(IspCustomerStatus.serviceStatusLabel(value)),
                   onTap: () => Navigator.of(sheetContext).pop(value),
@@ -155,9 +157,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     );
     if (confirmed != true || !mounted) return;
     setState(() => _statusBusy = true);
-    final result = await AppScope.of(
-      context,
-    ).setCustomerStatus(detail.id, selected);
+    final result = await AppScope.of(context)
+        .setCustomerStatus(detail.id, selected);
     if (!mounted) return;
     setState(() => _statusBusy = false);
     if (result.isSuccess) {
@@ -323,7 +324,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   _kv(
                     'Speed',
                     '↓ ${detail.package!.download} Mbps • ↑ '
-                    '${detail.package!.upload} Mbps',
+                        '${detail.package!.upload} Mbps',
                   ),
                 ],
                 if (detail.joinedAt != null)
@@ -361,7 +362,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   _kv(
                     'Last bill',
                     '${money(detail.latestBill!.amount)} • '
-                    '${dateLabel(detail.latestBill!.date)}',
+                        '${dateLabel(detail.latestBill!.date)}',
                   ),
                   if (detail.latestBill!.status != null)
                     _kv('Last bill status', detail.latestBill!.status!),
@@ -372,7 +373,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   _kv(
                     'Last payment',
                     '${money(detail.recentPayments.first.amount)} • '
-                    '${dateLabel(detail.recentPayments.first.date)}',
+                        '${dateLabel(detail.recentPayments.first.date)}',
                   ),
                 // Customer → billing link: opens the shared billing module
                 // pre-scoped to this customer, but only when the central
@@ -389,9 +390,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                         ),
                       ),
                       icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                      label: Text(
-                        AppStrings.text(context, 'View invoices'),
-                      ),
+                      label: Text(AppStrings.text(context, 'View invoices')),
                     ),
                   ),
                 // Customer → payments link: opens the shared payments
@@ -409,9 +408,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                         ),
                       ),
                       icon: const Icon(Icons.payments_outlined, size: 18),
-                      label: Text(
-                        AppStrings.text(context, 'View payments'),
-                      ),
+                      label: Text(AppStrings.text(context, 'View payments')),
                     ),
                   ),
               ],

@@ -36,10 +36,7 @@ void main() {
 
     test('3. super admin employee aliases normalize', () {
       expect(AppRole.parse('super_admin_employee'), AppRole.superAdminEmployee);
-      expect(
-        AppRole.parse('superadmin_employee'),
-        AppRole.superAdminEmployee,
-      );
+      expect(AppRole.parse('superadmin_employee'), AppRole.superAdminEmployee);
       expect(AppRole.parse('super_admin_staff'), AppRole.superAdminEmployee);
       expect(AppRole.parse('platform_staff'), AppRole.superAdminEmployee);
       // Ambiguous staff without tenant context stays unknown.

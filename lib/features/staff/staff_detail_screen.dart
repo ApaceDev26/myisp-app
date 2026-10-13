@@ -55,9 +55,8 @@ class _StaffDetailScreenState extends State<StaffDetailScreen> {
   }
 
   Future<IspStaffSummary> _load() {
-    final future = AppScope.of(
-      context,
-    ).service.loadIspStaffDetail(widget.staffId);
+    final future = AppScope.of(context).service
+        .loadIspStaffDetail(widget.staffId);
     // A retry triggered from a tap can fail before the FutureBuilder
     // subscribes on the next frame; mark the error handled for the zone
     // without hiding it from that later subscriber.
@@ -143,10 +142,12 @@ class _StaffDetailScreenState extends State<StaffDetailScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return _scrollable(const Padding(
-              padding: EdgeInsets.only(top: 6),
-              child: LoadingCards(),
-            ));
+            return _scrollable(
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: LoadingCards(),
+              ),
+            );
           }
           if (snapshot.hasError) {
             return _scrollable(
@@ -165,13 +166,14 @@ class _StaffDetailScreenState extends State<StaffDetailScreen> {
     );
   }
 
-  Widget _scrollable(Widget child) =>
-      SingleChildScrollView(padding: const EdgeInsets.symmetric(horizontal: 18), child: child);
+  Widget _scrollable(Widget child) => SingleChildScrollView(
+    padding: const EdgeInsets.symmetric(horizontal: 18),
+    child: child,
+  );
 
   Widget _buildDetail(BuildContext context, IspStaffSummary member) {
     final isSelf = _selfId != null && _selfId == member.id;
-    final canEdit =
-        _canManage && member.role != 'owner' && !isSelf && !_busy;
+    final canEdit = _canManage && member.role != 'owner' && !isSelf && !_busy;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
       child: Column(
@@ -253,18 +255,16 @@ class _StaffDetailScreenState extends State<StaffDetailScreen> {
           const SizedBox(height: 16),
           Text(
             'Permissions',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           if (member.hasAuthority) ...[
             const SizedBox(height: 4),
             Text(
               'Administrators act with full ISP access; the grants below are '
               'additional.',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.muted),
             ),
           ],
           const SizedBox(height: 8),
@@ -284,10 +284,8 @@ class _StaffDetailScreenState extends State<StaffDetailScreen> {
                 FilledButton.tonalIcon(
                   icon: const Icon(Icons.tune, size: 18),
                   label: const Text('Edit permissions'),
-                  onPressed: () => openPage(
-                    context,
-                    StaffPermissionsScreen(member: member),
-                  ),
+                  onPressed: () =>
+                      openPage(context, StaffPermissionsScreen(member: member)),
                 ),
                 const SizedBox(width: 10),
                 if (member.isActive)
@@ -325,9 +323,8 @@ class _StaffDetailScreenState extends State<StaffDetailScreen> {
           member.hasAuthority
               ? 'Full ISP access (by role).'
               : 'No permissions assigned.',
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.muted),
         ),
       ];
     }
@@ -379,10 +376,7 @@ class _StaffDetailScreenState extends State<StaffDetailScreen> {
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ),
       ],

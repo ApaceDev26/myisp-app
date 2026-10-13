@@ -40,9 +40,8 @@ class _IspPaymentDetailScreenState extends State<IspPaymentDetailScreen> {
   }
 
   Future<IspPaymentDetail> _load() {
-    final future = AppScope.of(
-      context,
-    ).service.loadIspPaymentDetail(widget.paymentId);
+    final future = AppScope.of(context).service
+        .loadIspPaymentDetail(widget.paymentId);
     // A retry triggered from a tap can fail before the FutureBuilder
     // subscribes on the next frame; mark the error handled for the zone
     // without hiding it from that later subscriber.
@@ -178,8 +177,7 @@ class _IspPaymentDetailScreenState extends State<IspPaymentDetailScreen> {
                 ),
                 const SizedBox(height: 6),
                 for (var i = 0; i < detail.recentInvoices.length; i++) ...[
-                  if (i > 0)
-                    const Divider(height: 14, color: AppColors.line),
+                  if (i > 0) const Divider(height: 14, color: AppColors.line),
                   _invoiceRow(context, detail.recentInvoices[i]),
                 ],
               ],
@@ -227,32 +225,31 @@ class _IspPaymentDetailScreenState extends State<IspPaymentDetailScreen> {
     ),
   );
 
-  Widget _invoiceRow(BuildContext context, IspInvoice invoice) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            const IconBubble(Icons.receipt_long, color: AppColors.blue),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                [
-                  if (invoice.billingMonth != null)
-                    dateLabel(invoice.billingMonth!),
-                  if (invoice.dueDate != null) 'Due ${dateLabel(invoice.dueDate!)}',
-                  invoice.statusLabel(),
-                ].join(' • '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              money(invoice.amount),
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-            ),
-          ],
+  Widget _invoiceRow(BuildContext context, IspInvoice invoice) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      children: [
+        const IconBubble(Icons.receipt_long, color: AppColors.blue),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            [
+              if (invoice.billingMonth != null)
+                dateLabel(invoice.billingMonth!),
+              if (invoice.dueDate != null) 'Due ${dateLabel(invoice.dueDate!)}',
+              invoice.statusLabel(),
+            ].join(' • '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
         ),
-      );
+        const SizedBox(width: 8),
+        Text(
+          money(invoice.amount),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        ),
+      ],
+    ),
+  );
 }

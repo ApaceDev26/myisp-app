@@ -46,12 +46,14 @@ abstract final class IspInvoiceStatus {
     required num remaining,
     DateTime? dueDate,
     DateTime? now,
-  }) => daysOverdue(
-    rawStatus: rawStatus,
-    remaining: remaining,
-    dueDate: dueDate,
-    now: now,
-  ) != null;
+  }) =>
+      daysOverdue(
+        rawStatus: rawStatus,
+        remaining: remaining,
+        dueDate: dueDate,
+        now: now,
+      ) !=
+      null;
 
   /// Calendar days past the due date for an invoice that is still
   /// collectible and still owes something; null when it is NOT overdue
@@ -107,7 +109,12 @@ abstract final class IspInvoiceStatus {
         return otherLabel;
     }
     if (remaining <= 0) return 'Paid';
-    if (isOverdue(rawStatus: rawStatus, remaining: remaining, dueDate: dueDate, now: now)) {
+    if (isOverdue(
+      rawStatus: rawStatus,
+      remaining: remaining,
+      dueDate: dueDate,
+      now: now,
+    )) {
       return 'Overdue';
     }
     return paidAmount > 0 ? 'Partial' : 'Unpaid';
@@ -179,8 +186,7 @@ class IspInvoiceQuery {
       other.limit == limit;
 
   @override
-  int get hashCode =>
-      Object.hash(search, filter, customerId, offset, limit);
+  int get hashCode => Object.hash(search, filter, customerId, offset, limit);
 }
 
 /// One row of the admin billing list. Values are only present when the

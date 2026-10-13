@@ -68,7 +68,7 @@ class IspDashboardScreen extends StatelessWidget {
                       ? error.message
                       : error is ServiceUnavailable
                       ? 'Your ISP has not connected this service yet. '
-                          'Please try again later.'
+                            'Please try again later.'
                       : 'Unable to load data. Please try again.',
                   onRetry: state.invalidateIspDashboard,
                 );
@@ -423,10 +423,7 @@ class _IspDashboardBody extends StatelessWidget {
                   details.isEmpty ? '—' : details,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.muted,
-                  ),
+                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
                 ),
               ],
             ),
@@ -495,10 +492,7 @@ class _IspDashboardBody extends StatelessWidget {
                   details.isEmpty ? '—' : details,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.muted,
-                  ),
+                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
                 ),
               ],
             ),
@@ -523,13 +517,14 @@ class _IspDashboardBody extends StatelessWidget {
 
   String _humanize(String value) => value
       .split('_')
-      .map((part) => part.isEmpty
-          ? part
-          : '${part[0].toUpperCase()}${part.substring(1)}')
+      .map(
+        (part) => part.isEmpty
+            ? part
+            : '${part[0].toUpperCase()}${part.substring(1)}',
+      )
       .join(' ');
 
-  String _shortId(String id) =>
-      id.length > 12 ? '${id.substring(0, 12)}…' : id;
+  String _shortId(String id) => id.length > 12 ? '${id.substring(0, 12)}…' : id;
 }
 
 class _Kpi {

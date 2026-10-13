@@ -166,7 +166,10 @@ void main() {
     await tester.pumpAndSettle();
     final header = find.byType(DrawerHeader);
     expect(header, findsOneWidget);
-    expect(find.descendant(of: header, matching: find.text('My ISP')), findsOneWidget);
+    expect(
+      find.descendant(of: header, matching: find.text('My ISP')),
+      findsOneWidget,
+    );
     expect(
       find.descendant(of: header, matching: find.text('Platform Control')),
       findsOneWidget,
@@ -293,7 +296,10 @@ void main() {
     // Back home, then avatar → Profile tab. The earlier tile scroll left
     // the header above the viewport, so bring the avatar back on screen.
     await tester.tap(
-      find.descendant(of: find.byType(NavigationBar), matching: find.text('Home')),
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Home'),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byIcon(Icons.person));
@@ -333,9 +339,7 @@ void main() {
     state.dispose();
   });
 
-  testWidgets('13. staff without grants sees no quick actions', (
-    tester,
-  ) async {
+  testWidgets('13. staff without grants sees no quick actions', (tester) async {
     // No customers.create / payments.create / billing.view grants.
     final state = AppState(
       SnapshotRepository(),
@@ -379,7 +383,9 @@ void main() {
     final repo = SnapshotRepository()..data = p10.fixture();
     final state = AppState(repo);
 
-    await tester.pumpWidget(host(state, const PaymentHistoryScreen(embedded: true)));
+    await tester.pumpWidget(
+      host(state, const PaymentHistoryScreen(embedded: true)),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(AppBar), findsNothing);
     expect(find.text('No payments found'), findsOneWidget);

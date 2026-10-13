@@ -27,8 +27,7 @@ import 'phase6_test.dart';
 
 /// Session stub serving constructed due pages — no live credentials and no
 /// real timers, so widget tests stay fake-async safe.
-class FakeDueSession extends UnconnectedPortalService
-    implements TenantSession {
+class FakeDueSession extends UnconnectedPortalService implements TenantSession {
   FakeDueSession({
     UserContext? context,
     this.duesLoader,
@@ -47,7 +46,9 @@ class FakeDueSession extends UnconnectedPortalService
   @override
   TenantConfig? get tenant => null;
   @override
-  Map<String, dynamic> get platformBranding => const {'app_name': 'Fixture ISP'};
+  Map<String, dynamic> get platformBranding => const {
+    'app_name': 'Fixture ISP',
+  };
   @override
   Map<String, bool> get features => const {};
   @override
@@ -128,32 +129,31 @@ void main() {
   // Access & security (spec items 1–7).
   // ---------------------------------------------------------------------
   test('1. ISP Admin with a valid tenant can load the Due workspace', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Alice Rahman', phone: '01711'),
-            customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
-          ]
-          ..billRows = [
-            billRow(
-              'b1',
-              customerId: 'c1',
-              amount: 500,
-              paid: 200,
-              status: 'partial',
-              dueDate: dateFromToday(-1),
-            ),
-            // Settled invoice: never part of the due workspace.
-            billRow(
-              'b2',
-              customerId: 'c2',
-              amount: 300,
-              paid: 300,
-              status: 'paid',
-              dueDate: '2099-12-20',
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c1', name: 'Alice Rahman', phone: '01711'),
+        customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
+      ]
+      ..billRows = [
+        billRow(
+          'b1',
+          customerId: 'c1',
+          amount: 500,
+          paid: 200,
+          status: 'partial',
+          dueDate: dateFromToday(-1),
+        ),
+        // Settled invoice: never part of the due workspace.
+        billRow(
+          'b2',
+          customerId: 'c2',
+          amount: 300,
+          paid: 300,
+          status: 'paid',
+          dueDate: '2099-12-20',
+        ),
+      ];
     await h.login();
     expect(
       RouteGuard.decideById(h.api.userContext, 'tenant.due').allowed,
@@ -185,10 +185,9 @@ void main() {
   });
 
   test('2. ISP Employee with billing.view can access the workspace', () async {
-    final h =
-        Harness()
-          ..role = 'isp_employee'
-          ..permissions = const ['billing.view'];
+    final h = Harness()
+      ..role = 'isp_employee'
+      ..permissions = const ['billing.view'];
     await h.login();
     final context = h.api.userContext!;
     expect(context.can('billing.view'), isTrue);
@@ -248,10 +247,9 @@ void main() {
   });
 
   test('5. Missing tenant fails closed with zero due/backend calls', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..omitTenant = true;
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..omitTenant = true;
     await h.api.discover('ISPA');
     await expectLater(
       h.api.authenticate('customer@example.test', 'password'),
@@ -264,10 +262,9 @@ void main() {
 
   test('6. Disabled billing feature prevents access and data calls', () async {
     // Route level: the disabled plan feature closes the route.
-    final context = ispAdminContext(features: {
-      ...allFeatures,
-      'billing': false,
-    });
+    final context = ispAdminContext(
+      features: {...allFeatures, 'billing': false},
+    );
     expect(
       RouteGuard.decideById(context, 'tenant.due').denial,
       AccessDenial.missingFeature,
@@ -285,9 +282,11 @@ void main() {
     // is ever touched when the plan feature is disabled.
     expect(
       h.requests.where(
-        (r) => ['bills', 'customers', 'packages'].any(
-          (t) => r.url.path.endsWith('/$t'),
-        ),
+        (r) => [
+          'bills',
+          'customers',
+          'packages',
+        ].any((t) => r.url.path.endsWith('/$t')),
       ),
       isEmpty,
     );
@@ -295,23 +294,22 @@ void main() {
   });
 
   test('7. Due, customer and package queries are all tenant-pinned', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Alice Rahman', packageId: 'pkg-1'),
-          ]
-          ..packageRows = [
-            {
-              'id': 'pkg-1',
-              'name': 'Starter 10',
-              'monthly_price': 500,
-              'download_speed': 10,
-              'upload_speed': 5,
-              'tenant_id': tenantId,
-            },
-          ]
-          ..billRows = [billRow('b1', customerId: 'c1', status: 'partial')];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c1', name: 'Alice Rahman', packageId: 'pkg-1'),
+      ]
+      ..packageRows = [
+        {
+          'id': 'pkg-1',
+          'name': 'Starter 10',
+          'monthly_price': 500,
+          'download_speed': 10,
+          'upload_speed': 5,
+          'tenant_id': tenantId,
+        },
+      ]
+      ..billRows = [billRow('b1', customerId: 'c1', status: 'partial')];
     await h.login();
     final page = await h.api.loadIspDues(const IspDueQuery());
     expect(page.items, hasLength(1));
@@ -326,14 +324,15 @@ void main() {
     );
     expect(page.items.single.packageName, 'Starter 10');
 
-    final reads =
-        h.requests
-            .where(
-              (r) => ['bills', 'customers', 'packages'].any(
-                (t) => r.url.path.endsWith('/$t'),
-              ),
-            )
-            .toList();
+    final reads = h.requests
+        .where(
+          (r) => [
+            'bills',
+            'customers',
+            'packages',
+          ].any((t) => r.url.path.endsWith('/$t')),
+        )
+        .toList();
     expect(reads, isNotEmpty);
     for (final read in reads) {
       expect(
@@ -350,26 +349,25 @@ void main() {
   // IspInvoiceStatus / IspDueItem, never widget-side maths.
   // ---------------------------------------------------------------------
   test('8. Fully paid invoice is excluded from outstanding due', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            billRow(
-              'b1',
-              amount: 100,
-              paid: 100,
-              status: 'paid',
-              dueDate: dateFromToday(-3),
-            ),
-            billRow(
-              'b2',
-              amount: 80,
-              paid: 0,
-              status: 'unpaid',
-              dueDate: dateFromToday(-3),
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        billRow(
+          'b1',
+          amount: 100,
+          paid: 100,
+          status: 'paid',
+          dueDate: dateFromToday(-3),
+        ),
+        billRow(
+          'b2',
+          amount: 80,
+          paid: 0,
+          status: 'unpaid',
+          dueDate: dateFromToday(-3),
+        ),
+      ];
     await h.login();
     final page = await h.api.loadIspDues(const IspDueQuery());
     expect(page.items.map((i) => i.invoiceId), ['b2']);
@@ -394,46 +392,41 @@ void main() {
   });
 
   test('9. Partially paid invoice shows the correct remaining due', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            billRow(
-              'b1',
-              amount: 500,
-              paid: 200,
-              status: 'partial',
-              dueDate: dateFromToday(-2),
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        billRow(
+          'b1',
+          amount: 500,
+          paid: 200,
+          status: 'partial',
+          dueDate: dateFromToday(-2),
+        ),
+      ];
     await h.login();
     final page = await h.api.loadIspDues(const IspDueQuery());
     final item = page.items.single;
     expect(item.remainingDue, 300); // authoritative columns, computed once
     expect(item.statusLabel(), 'Overdue'); // past due and still owing
     // Overpayment never goes negative.
-    expect(
-      dueItem(invoiceTotal: 100, paidAmount: 150).remainingDue,
-      0,
-    );
+    expect(dueItem(invoiceTotal: 100, paidAmount: 150).remainingDue, 0);
     await h.client.dispose();
   });
 
   test('10. Future unpaid invoice is due but not overdue', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            billRow(
-              'b1',
-              amount: 100,
-              paid: 0,
-              status: 'unpaid',
-              dueDate: dateFromToday(9),
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        billRow(
+          'b1',
+          amount: 100,
+          paid: 0,
+          status: 'unpaid',
+          dueDate: dateFromToday(9),
+        ),
+      ];
     await h.login();
     final page = await h.api.loadIspDues(const IspDueQuery());
     final item = page.items.single;
@@ -446,19 +439,18 @@ void main() {
   });
 
   test('11. Due-today invoice is categorized as due today', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            billRow(
-              'b1',
-              amount: 100,
-              paid: 0,
-              status: 'unpaid',
-              dueDate: dateFromToday(0),
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        billRow(
+          'b1',
+          amount: 100,
+          paid: 0,
+          status: 'unpaid',
+          dueDate: dateFromToday(0),
+        ),
+      ];
     await h.login();
     final page = await h.api.loadIspDues(
       const IspDueQuery(filter: IspDueFilter.dueToday),
@@ -474,19 +466,18 @@ void main() {
   });
 
   test('12. One-day overdue calculation is correct', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            billRow(
-              'b1',
-              amount: 100,
-              paid: 40,
-              status: 'partial',
-              dueDate: dateFromToday(-1),
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        billRow(
+          'b1',
+          amount: 100,
+          paid: 40,
+          status: 'partial',
+          dueDate: dateFromToday(-1),
+        ),
+      ];
     await h.login();
     final page = await h.api.loadIspDues(
       const IspDueQuery(filter: IspDueFilter.overdue),
@@ -501,16 +492,15 @@ void main() {
   });
 
   test('13. 7+ days overdue filter keeps only 7+ day items', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            billRow('old', amount: 100, dueDate: dateFromToday(-10)),
-            billRow('mid', amount: 50, dueDate: dateFromToday(-3)),
-            billRow('fresh', amount: 30, dueDate: dateFromToday(0)),
-            billRow('future', amount: 20, dueDate: dateFromToday(5)),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        billRow('old', amount: 100, dueDate: dateFromToday(-10)),
+        billRow('mid', amount: 50, dueDate: dateFromToday(-3)),
+        billRow('fresh', amount: 30, dueDate: dateFromToday(0)),
+        billRow('future', amount: 20, dueDate: dateFromToday(5)),
+      ];
     await h.login();
     final page = await h.api.loadIspDues(
       const IspDueQuery(filter: IspDueFilter.over7),
@@ -520,23 +510,19 @@ void main() {
     expect(page.items.single.bucket().label, '7–29 days overdue');
     // Server bound: due_date <= today − 7 (strict `lt.` on today − 6).
     final read = h.requests.where((r) => r.url.path.endsWith('/bills')).last;
-    expect(
-      read.url.queryParameters['due_date'],
-      'lt.${dateFromToday(-6)}',
-    );
+    expect(read.url.queryParameters['due_date'], 'lt.${dateFromToday(-6)}');
     await h.client.dispose();
   });
 
   test('14. 30+ days overdue filter keeps only 30+ day items', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            billRow('ancient', amount: 100, dueDate: dateFromToday(-45)),
-            billRow('old', amount: 50, dueDate: dateFromToday(-10)),
-            billRow('recent', amount: 30, dueDate: dateFromToday(-2)),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        billRow('ancient', amount: 100, dueDate: dateFromToday(-45)),
+        billRow('old', amount: 50, dueDate: dateFromToday(-10)),
+        billRow('recent', amount: 30, dueDate: dateFromToday(-2)),
+      ];
     await h.login();
     final page = await h.api.loadIspDues(
       const IspDueQuery(filter: IspDueFilter.over30),
@@ -545,23 +531,34 @@ void main() {
     expect(page.items.single.daysOverdue, 45);
     expect(page.items.single.bucket().label, '30+ days overdue');
     final read = h.requests.where((r) => r.url.path.endsWith('/bills')).last;
-    expect(
-      read.url.queryParameters['due_date'],
-      'lt.${dateFromToday(-29)}',
-    );
+    expect(read.url.queryParameters['due_date'], 'lt.${dateFromToday(-29)}');
     await h.client.dispose();
   });
 
   test('15. Cancelled and void invoices are excluded', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            billRow('gone', amount: 100, status: 'cancelled', dueDate: dateFromToday(-5)),
-            billRow('voided', amount: 90, status: 'void', dueDate: dateFromToday(-5)),
-            billRow('kept', amount: 70, status: 'unpaid', dueDate: dateFromToday(-5)),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        billRow(
+          'gone',
+          amount: 100,
+          status: 'cancelled',
+          dueDate: dateFromToday(-5),
+        ),
+        billRow(
+          'voided',
+          amount: 90,
+          status: 'void',
+          dueDate: dateFromToday(-5),
+        ),
+        billRow(
+          'kept',
+          amount: 70,
+          status: 'unpaid',
+          dueDate: dateFromToday(-5),
+        ),
+      ];
     await h.login();
     final page = await h.api.loadIspDues(
       const IspDueQuery(filter: IspDueFilter.overdue),
@@ -571,19 +568,18 @@ void main() {
   });
 
   test('16. Unknown invoice status is never treated as paid', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            billRow(
-              'odd',
-              amount: 100,
-              paid: 40,
-              status: 'mystery_status',
-              dueDate: dateFromToday(-4),
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        billRow(
+          'odd',
+          amount: 100,
+          paid: 40,
+          status: 'mystery_status',
+          dueDate: dateFromToday(-4),
+        ),
+      ];
     await h.login();
     final page = await h.api.loadIspDues(const IspDueQuery());
     final item = page.items.single;
@@ -673,21 +669,18 @@ void main() {
   // Search (spec items 17–18).
   // ---------------------------------------------------------------------
   test('17. Customer search runs server-side through resolution', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Alice Rahman', phone: '01711'),
-            customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
-          ]
-          ..billRows = [
-            billRow('b1', customerId: 'c1', status: 'partial'),
-            billRow('b2', customerId: 'c2', status: 'unpaid'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c1', name: 'Alice Rahman', phone: '01711'),
+        customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
+      ]
+      ..billRows = [
+        billRow('b1', customerId: 'c1', status: 'partial'),
+        billRow('b2', customerId: 'c2', status: 'unpaid'),
+      ];
     await h.login();
-    final page = await h.api.loadIspDues(
-      const IspDueQuery(search: "ali%,('"),
-    );
+    final page = await h.api.loadIspDues(const IspDueQuery(search: "ali%,('"));
     expect(page.items.map((i) => i.invoiceId), ['b1']);
     expect(page.items.single.customerName, 'Alice Rahman');
 
@@ -710,14 +703,13 @@ void main() {
 
   test('18. Invoice-number (uuid) search works', () async {
     const invoiceUuid = '55555555-5555-4555-8555-555555555555';
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            billRow(invoiceUuid, customerId: 'c1', status: 'partial'),
-            billRow('b2', customerId: 'c1', status: 'unpaid'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        billRow(invoiceUuid, customerId: 'c1', status: 'partial'),
+        billRow('b2', customerId: 'c1', status: 'unpaid'),
+      ];
     await h.login();
     final page = await h.api.loadIspDues(
       const IspDueQuery(search: invoiceUuid),
@@ -726,10 +718,7 @@ void main() {
     final billsRead = h.requests
         .where((r) => r.url.path.endsWith('/bills'))
         .last;
-    expect(
-      billsRead.url.queryParameters['or'],
-      contains('id.eq.$invoiceUuid'),
-    );
+    expect(billsRead.url.queryParameters['or'], contains('id.eq.$invoiceUuid'));
     await h.client.dispose();
   });
 
@@ -737,19 +726,18 @@ void main() {
   // Pagination (spec item 19).
   // ---------------------------------------------------------------------
   test('19. Pagination windows never duplicate due items', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
-          ..billRows = [
-            for (var i = 0; i < 8; i++)
-              billRow(
-                'b$i',
-                customerId: 'c1',
-                status: i.isEven ? 'partial' : 'unpaid',
-                dueDate: dateFromToday(-(i + 1)),
-              ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [customerRow('c1', name: 'Alice Rahman')]
+      ..billRows = [
+        for (var i = 0; i < 8; i++)
+          billRow(
+            'b$i',
+            customerId: 'c1',
+            status: i.isEven ? 'partial' : 'unpaid',
+            dueDate: dateFromToday(-(i + 1)),
+          ),
+      ];
     await h.login();
     final pageOne = await h.api.loadIspDues(const IspDueQuery(limit: 5));
     expect(pageOne.items, hasLength(5));
@@ -835,9 +823,7 @@ void main() {
     state.dispose();
   });
 
-  testWidgets('21. Empty "No outstanding dues" state renders', (
-    tester,
-  ) async {
+  testWidgets('21. Empty "No outstanding dues" state renders', (tester) async {
     final session = FakeDueSession(
       duesLoader: (_) => Future.value(duePage(items: const [])),
     );

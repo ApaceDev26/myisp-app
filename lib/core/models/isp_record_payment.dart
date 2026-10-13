@@ -60,7 +60,8 @@ abstract final class RecordPaymentRules {
     return null;
   }
 
-  static String moneyOf(int cents) => '৳ ${fromCents(cents).toStringAsFixed(cents % 100 == 0 ? 0 : 2)}';
+  static String moneyOf(int cents) =>
+      '৳ ${fromCents(cents).toStringAsFixed(cents % 100 == 0 ? 0 : 2)}';
 
   static final RegExp _uuidPattern = RegExp(
     r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
@@ -100,6 +101,7 @@ enum RecordPaymentState {
   duplicate,
   backendConflict,
   backendError,
+
   /// Compatibility value only: with the single atomic
   /// `record_tenant_payment` RPC a half-written state can no longer exist,
   /// so the client never emits this state anymore (existing handling is
@@ -211,8 +213,7 @@ abstract final class RecordPaymentAccess {
     if (!context.hasTenant) return false;
     // Staff need the explicit grant; owners are admitted by role — the
     // same rule RouteGuard applies to navigation permissions.
-    if (context.role.requiresExplicitPermission &&
-        !context.can(permission)) {
+    if (context.role.requiresExplicitPermission && !context.can(permission)) {
       return false;
     }
     return context.hasFeature('payments');

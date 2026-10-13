@@ -49,7 +49,9 @@ class FakeCustomersSession extends UnconnectedPortalService
   @override
   TenantConfig? get tenant => null;
   @override
-  Map<String, dynamic> get platformBranding => const {'app_name': 'Fixture ISP'};
+  Map<String, dynamic> get platformBranding => const {
+    'app_name': 'Fixture ISP',
+  };
   @override
   Map<String, bool> get features => const {};
   @override
@@ -82,8 +84,10 @@ class FakeCustomersSession extends UnconnectedPortalService
   }
 }
 
-Widget screenHost(AppState state, Widget screen) =>
-    AppScope(state: state, child: MaterialApp(home: screen));
+Widget screenHost(AppState state, Widget screen) => AppScope(
+  state: state,
+  child: MaterialApp(home: screen),
+);
 
 Map<String, dynamic> customerRow(
   String id, {
@@ -176,51 +180,50 @@ void main() {
   // ---------------------------------------------------------------------
   test('1. ISP Admin with a valid tenant loads the customer list', () async {
     final now = DateTime.now();
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow(
-              'c1',
-              name: 'Alice Rahman',
-              status: 'active',
-              phone: '01711',
-              packageId: 'pkg-1',
-              created: now,
-            ),
-            customerRow(
-              'c2',
-              name: 'Bob Chowdhury',
-              status: 'suspended',
-              phone: '01722',
-              packageId: 'pkg-2',
-              created: now.subtract(const Duration(minutes: 1)),
-            ),
-          ]
-          ..packageRows = [
-            {
-              'id': 'pkg-1',
-              'name': 'Starter 10',
-              'monthly_price': 500,
-              'tenant_id': tenantId,
-            },
-            {
-              'id': 'pkg-2',
-              'name': 'Pro 50',
-              'monthly_price': 900,
-              'tenant_id': tenantId,
-            },
-          ]
-          ..billRows = [
-            {
-              'customer_id': 'c1',
-              'amount': 100,
-              'paid': 40,
-              'billing_month': '2026-09-01',
-              'status': 'partial',
-              'tenant_id': tenantId,
-            },
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow(
+          'c1',
+          name: 'Alice Rahman',
+          status: 'active',
+          phone: '01711',
+          packageId: 'pkg-1',
+          created: now,
+        ),
+        customerRow(
+          'c2',
+          name: 'Bob Chowdhury',
+          status: 'suspended',
+          phone: '01722',
+          packageId: 'pkg-2',
+          created: now.subtract(const Duration(minutes: 1)),
+        ),
+      ]
+      ..packageRows = [
+        {
+          'id': 'pkg-1',
+          'name': 'Starter 10',
+          'monthly_price': 500,
+          'tenant_id': tenantId,
+        },
+        {
+          'id': 'pkg-2',
+          'name': 'Pro 50',
+          'monthly_price': 900,
+          'tenant_id': tenantId,
+        },
+      ]
+      ..billRows = [
+        {
+          'customer_id': 'c1',
+          'amount': 100,
+          'paid': 40,
+          'billing_month': '2026-09-01',
+          'status': 'partial',
+          'tenant_id': tenantId,
+        },
+      ];
     await h.login();
     expect(
       RouteGuard.decideById(h.api.userContext, 'tenant.customers').allowed,
@@ -244,10 +247,9 @@ void main() {
   });
 
   test('2. ISP Employee with customers.view can load the list', () async {
-    final h =
-        Harness()
-          ..role = 'isp_employee'
-          ..permissions = const ['customers.view'];
+    final h = Harness()
+      ..role = 'isp_employee'
+      ..permissions = const ['customers.view'];
     await h.login();
     final context = h.api.userContext!;
     expect(context.can('customers.view'), isTrue);
@@ -309,10 +311,9 @@ void main() {
   });
 
   test('5. Missing tenant fails closed with zero customer requests', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..omitTenant = true;
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..omitTenant = true;
     await h.api.discover('ISPA');
     await expectLater(
       h.api.authenticate('customer@example.test', 'password'),
@@ -329,8 +330,9 @@ void main() {
     await h.api.loadIspCustomers(const IspCustomerQuery());
     await h.api.loadIspCustomerDetail(customerId);
 
-    final customerReads =
-        h.requests.where((r) => r.url.path.endsWith('/customers')).toList();
+    final customerReads = h.requests
+        .where((r) => r.url.path.endsWith('/customers'))
+        .toList();
     expect(customerReads, hasLength(2)); // one list + one detail read
     for (final read in customerReads) {
       expect(read.url.queryParameters['tenant_id'], 'eq.$tenantId');
@@ -346,10 +348,9 @@ void main() {
 
   test('customers feature flag denies the module centrally', () async {
     // Route level: the disabled plan feature closes the route.
-    final context = ispAdminContext(features: {
-      ...allFeatures,
-      'customers': false,
-    });
+    final context = ispAdminContext(
+      features: {...allFeatures, 'customers': false},
+    );
     expect(
       RouteGuard.decideById(context, 'tenant.customers').denial,
       AccessDenial.missingFeature,
@@ -382,13 +383,12 @@ void main() {
   // Search, filters, pagination (spec 4–6, 18 items 7–10).
   // ---------------------------------------------------------------------
   test('7. Search runs server-side and is grammar-sanitized', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Alice Rahman', phone: '01711'),
-            customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c1', name: 'Alice Rahman', phone: '01711'),
+        customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
+      ];
     await h.login();
     final page = await h.api.loadIspCustomers(
       const IspCustomerQuery(search: "ali%,('"),
@@ -409,19 +409,18 @@ void main() {
   });
 
   test('8. Status and package filters use actual backend values', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Active One', status: 'active'),
-            customerRow('c2', name: 'Suspended One', status: 'suspended'),
-            customerRow(
-              'c3',
-              name: 'Pro One',
-              status: 'active',
-              packageId: 'pkg-2',
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c1', name: 'Active One', status: 'active'),
+        customerRow('c2', name: 'Suspended One', status: 'suspended'),
+        customerRow(
+          'c3',
+          name: 'Pro One',
+          status: 'active',
+          packageId: 'pkg-2',
+        ),
+      ];
     await h.login();
 
     final suspended = await h.api.loadIspCustomers(
@@ -455,64 +454,59 @@ void main() {
   });
 
   test('9. Page dues come from ONE batched bills query (no N+1)', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Partial Payer'),
-            customerRow('c2', name: 'Paid Payer'),
-          ]
-          ..billRows = [
-            {
-              'customer_id': 'c1',
-              'amount': 100,
-              'paid': 40,
-              'billing_month': '2026-09-01',
-              'status': 'partial',
-            },
-            {
-              'customer_id': 'c2',
-              'amount': 50,
-              'paid': 50,
-              'billing_month': '2026-09-01',
-              'status': 'paid',
-            },
-            {
-              'customer_id': 'stranger',
-              'amount': 999,
-              'paid': 0,
-              'billing_month': '2026-09-01',
-              'status': 'unpaid',
-            },
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c1', name: 'Partial Payer'),
+        customerRow('c2', name: 'Paid Payer'),
+      ]
+      ..billRows = [
+        {
+          'customer_id': 'c1',
+          'amount': 100,
+          'paid': 40,
+          'billing_month': '2026-09-01',
+          'status': 'partial',
+        },
+        {
+          'customer_id': 'c2',
+          'amount': 50,
+          'paid': 50,
+          'billing_month': '2026-09-01',
+          'status': 'paid',
+        },
+        {
+          'customer_id': 'stranger',
+          'amount': 999,
+          'paid': 0,
+          'billing_month': '2026-09-01',
+          'status': 'unpaid',
+        },
+      ];
     await h.login();
     final page = await h.api.loadIspCustomers(const IspCustomerQuery());
-    expect(
-      page.customers.firstWhere((c) => c.id == 'c1').outstandingDue,
-      60,
-    );
-    expect(
-      page.customers.firstWhere((c) => c.id == 'c2').outstandingDue,
-      0,
-    );
+    expect(page.customers.firstWhere((c) => c.id == 'c1').outstandingDue, 60);
+    expect(page.customers.firstWhere((c) => c.id == 'c2').outstandingDue, 0);
     expect(page.customers.any((c) => c.id == 'stranger'), isFalse);
-    expect(h.requests.where((r) => r.url.path.endsWith('/bills')), hasLength(1));
+    expect(
+      h.requests.where((r) => r.url.path.endsWith('/bills')),
+      hasLength(1),
+    );
     await h.client.dispose();
   });
 
   test('10. Pagination windows never duplicate customers', () async {
     final now = DateTime.now();
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            for (var i = 0; i < 8; i++)
-              customerRow(
-                'c$i',
-                name: 'Customer $i',
-                created: now.subtract(Duration(minutes: i)),
-              ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        for (var i = 0; i < 8; i++)
+          customerRow(
+            'c$i',
+            name: 'Customer $i',
+            created: now.subtract(Duration(minutes: i)),
+          ),
+      ];
     await h.login();
     final pageOne = await h.api.loadIspCustomers(
       const IspCustomerQuery(limit: 5),
@@ -548,52 +542,51 @@ void main() {
   // Customer detail (spec 7–8, 18 items 14–15).
   // ---------------------------------------------------------------------
   test('14. Customer detail loads for a same-tenant customer', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow(
-              customerId,
-              name: 'Customer A',
-              phone: '0123',
-              email: 'customer@example.test',
-              address: 'House 5, Road 2, Uttara',
-              packageId: 'pkg-1',
-            ),
-          ]
-          ..packageRows = [
-            {
-              'id': 'pkg-1',
-              'name': 'Starter 10',
-              'monthly_price': 500,
-              'download_speed': 10,
-              'upload_speed': 5,
-              'tenant_id': tenantId,
-            },
-          ]
-          ..billRows = [
-            {
-              'id': 'b1',
-              'customer_id': customerId,
-              'amount': 100,
-              'paid': 40,
-              'billing_month': '2026-09-01',
-              'due_date': '2026-10-20',
-              'status': 'partial',
-              'tenant_id': tenantId,
-            },
-          ]
-          ..paymentRows = [
-            {
-              'id': 'p1',
-              'customer_id': customerId,
-              'amount': 40,
-              'method': 'cash',
-              'status': 'successful',
-              'created_at': DateTime.now().toUtc().toIso8601String(),
-              'tenant_id': tenantId,
-            },
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow(
+          customerId,
+          name: 'Customer A',
+          phone: '0123',
+          email: 'customer@example.test',
+          address: 'House 5, Road 2, Uttara',
+          packageId: 'pkg-1',
+        ),
+      ]
+      ..packageRows = [
+        {
+          'id': 'pkg-1',
+          'name': 'Starter 10',
+          'monthly_price': 500,
+          'download_speed': 10,
+          'upload_speed': 5,
+          'tenant_id': tenantId,
+        },
+      ]
+      ..billRows = [
+        {
+          'id': 'b1',
+          'customer_id': customerId,
+          'amount': 100,
+          'paid': 40,
+          'billing_month': '2026-09-01',
+          'due_date': '2026-10-20',
+          'status': 'partial',
+          'tenant_id': tenantId,
+        },
+      ]
+      ..paymentRows = [
+        {
+          'id': 'p1',
+          'customer_id': customerId,
+          'amount': 40,
+          'method': 'cash',
+          'status': 'successful',
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+          'tenant_id': tenantId,
+        },
+      ];
     await h.login();
     final detail = await h.api.loadIspCustomerDetail(customerId);
     expect(detail.name, 'Customer A');
@@ -611,9 +604,11 @@ void main() {
 
     // Every supporting read is tenant-pinned too.
     for (final read in h.requests.where(
-      (r) => ['packages', 'bills', 'payments'].any(
-        (t) => r.url.path.endsWith('/$t'),
-      ),
+      (r) => [
+        'packages',
+        'bills',
+        'payments',
+      ].any((t) => r.url.path.endsWith('/$t')),
     )) {
       expect(
         read.url.queryParameters['tenant_id'],
@@ -625,16 +620,15 @@ void main() {
   });
 
   test('15. Cross-tenant and forged detail ids fail closed', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow(
-              'foreign',
-              name: 'Other Tenant Customer',
-              tenant: '99999999-9999-4999-8999-999999999999',
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow(
+          'foreign',
+          name: 'Other Tenant Customer',
+          tenant: '99999999-9999-4999-8999-999999999999',
+        ),
+      ];
     await h.login();
     await expectLater(
       h.api.loadIspCustomerDetail('foreign'),
@@ -676,12 +670,11 @@ void main() {
     expect(IspCustomerStatus.isActive('weird_status'), isFalse);
     expect(IspCustomerStatus.isActive('active'), isTrue);
 
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c9', name: 'Odd Status', status: 'weird_status'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c9', name: 'Odd Status', status: 'weird_status'),
+      ];
     await h.login();
     final page = await h.api.loadIspCustomers(const IspCustomerQuery());
     expect(page.customers.single.status, 'weird_status'); // raw kept

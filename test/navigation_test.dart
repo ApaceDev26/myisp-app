@@ -97,8 +97,10 @@ class StubSession extends UnconnectedPortalService implements TenantSession {
 AppState stateFor(UserContext? context) =>
     AppState(SnapshotRepository(), service: StubSession(context));
 
-Widget host(AppState state, Widget home) =>
-    AppScope(state: state, child: MaterialApp(home: home));
+Widget host(AppState state, Widget home) => AppScope(
+  state: state,
+  child: MaterialApp(home: home),
+);
 
 void main() {
   testWidgets('1. customer receives existing customer navigation', (
@@ -113,9 +115,7 @@ void main() {
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(bar.destinations.length, 5);
     expect(
-      bar.destinations
-          .map((d) => (d as NavigationDestination).label)
-          .toList(),
+      bar.destinations.map((d) => (d as NavigationDestination).label).toList(),
       ['Home', 'Bills', 'Payments', 'Support', 'Profile'],
     );
     expect(tester.takeException(), isNull);
@@ -140,9 +140,7 @@ void main() {
     ]);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(
-      bar.destinations
-          .map((d) => (d as NavigationDestination).label)
-          .toList(),
+      bar.destinations.map((d) => (d as NavigationDestination).label).toList(),
       [
         'Dashboard',
         'ISPs / Tenants',
@@ -153,11 +151,10 @@ void main() {
     );
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    final tiles =
-        tester
-            .widgetList<ListTile>(find.byType(ListTile))
-            .map((tile) => (tile.title as Text?)?.data)
-            .toList();
+    final tiles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title as Text?)?.data)
+        .toList();
     expect(tiles, contains('Super Admin Staff'));
     expect(tiles, contains('System Settings'));
     expect(tiles, contains('Reports'));
@@ -179,18 +176,15 @@ void main() {
     ]);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(
-      bar.destinations
-          .map((d) => (d as NavigationDestination).label)
-          .toList(),
+      bar.destinations.map((d) => (d as NavigationDestination).label).toList(),
       ['Dashboard', 'ISPs / Tenants', 'More'],
     );
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    final tiles =
-        tester
-            .widgetList<ListTile>(find.byType(ListTile))
-            .map((tile) => (tile.title as Text?)?.data)
-            .toList();
+    final tiles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title as Text?)?.data)
+        .toList();
     expect(tiles, isNotEmpty);
     expect(tiles, contains('Dashboard'));
     expect(tiles, isNot(contains('Plans / Subscriptions')));
@@ -223,16 +217,8 @@ void main() {
     ]);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(
-      bar.destinations
-          .map((d) => (d as NavigationDestination).label)
-          .toList(),
-      [
-        'Dashboard',
-        'Customers',
-        'Billing & Invoices',
-        'Payments',
-        'More',
-      ],
+      bar.destinations.map((d) => (d as NavigationDestination).label).toList(),
+      ['Dashboard', 'Customers', 'Billing & Invoices', 'Payments', 'More'],
     );
     // Wide/tablet layout: rail for primary modules, no crowded bottom bar.
     tester.view.physicalSize = const Size(900, 1200);
@@ -262,18 +248,15 @@ void main() {
     ]);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(
-      bar.destinations
-          .map((d) => (d as NavigationDestination).label)
-          .toList(),
+      bar.destinations.map((d) => (d as NavigationDestination).label).toList(),
       ['Customers', 'Payments', 'More'],
     );
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    final tiles =
-        tester
-            .widgetList<ListTile>(find.byType(ListTile))
-            .map((tile) => (tile.title as Text?)?.data)
-            .toList();
+    final tiles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title as Text?)?.data)
+        .toList();
     expect(tiles, contains('Customers'));
     expect(tiles, isNot(contains('Staff')));
     expect(tiles, isNot(contains('ISP Settings')));
@@ -312,7 +295,10 @@ void main() {
   testWidgets('7. unresolved context receives no privileged navigation', (
     tester,
   ) async {
-    final unresolved = UserContext.resolve(rawRole: 'isp_admin', userId: 'user-1');
+    final unresolved = UserContext.resolve(
+      rawRole: 'isp_admin',
+      userId: 'user-1',
+    );
     expect(unresolved.isResolved, isFalse);
     expect(unresolved.unresolvedReason, 'missing_tenant');
     expect(RoleNavigationConfig.allowedFor(unresolved), isEmpty);
@@ -359,10 +345,9 @@ void main() {
   });
 
   test('9. disabled feature hides feature-gated navigation', () {
-    final admin = ispAdminContext(features: {
-      ...allFeatures,
-      'payments': false,
-    });
+    final admin = ispAdminContext(
+      features: {...allFeatures, 'payments': false},
+    );
     final ids = allowedIds(admin);
     expect(ids, contains('tenant.customers'));
     expect(ids, isNot(contains('tenant.payments')));

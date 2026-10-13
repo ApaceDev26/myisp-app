@@ -51,17 +51,15 @@ class StaffPermissionEditor extends StatelessWidget {
       children: [
         Text(
           'Quick presets',
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
         Text(
           'Presets fill the switches below — review the resulting '
           'permissions before saving.',
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.muted),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -82,10 +80,8 @@ class StaffPermissionEditor extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             group.title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: AppColors.muted,
-            ),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.muted),
           ),
           const SizedBox(height: 2),
           Container(

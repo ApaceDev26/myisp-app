@@ -41,6 +41,7 @@ class AppState extends ChangeNotifier {
   TenantBranding get branding => TenantBranding(
     tenantSession?.tenant?.branding ?? tenantSession?.platformBranding ?? {},
   );
+
   /// Normalized runtime context (null in demo mode or before resolution).
   UserContext? get userContext => tenantSession?.userContext;
 
@@ -51,6 +52,7 @@ class AppState extends ChangeNotifier {
     if (context != null) return context.hasFeature(key);
     return tenantSession!.features[key] == true;
   }
+
   Future<void> initialize() async {
     if (tenantSession == null) return;
     starting = true;
@@ -234,7 +236,10 @@ class AppState extends ChangeNotifier {
   IspStaffQuery? _staffQuery;
   Future<IspStaffPage>? _staffFuture;
 
-  Future<IspStaffPage> loadIspStaff(IspStaffQuery query, {bool refresh = false}) {
+  Future<IspStaffPage> loadIspStaff(
+    IspStaffQuery query, {
+    bool refresh = false,
+  }) {
     if (refresh || _staffQuery != query) {
       _staffQuery = query;
       _staffFuture = null;
@@ -330,8 +335,9 @@ class AppState extends ChangeNotifier {
       _expenseCategoriesArchived = includeArchived;
       _expenseCategoriesFuture = null;
     }
-    return _expenseCategoriesFuture ??=
-        service.loadIspExpenseCategories(includeArchived: includeArchived);
+    return _expenseCategoriesFuture ??= service.loadIspExpenseCategories(
+      includeArchived: includeArchived,
+    );
   }
 
   /// Expense side of the P&L: range-keyed like every other report, so a
@@ -590,7 +596,9 @@ class AppState extends ChangeNotifier {
   /// The single entry point for the record-payment mutation: runs the
   /// service contract and, whenever canonical state may have changed,
   /// invalidates every financial cache in one step.
-  Future<RecordPaymentResult> recordPayment(RecordPaymentRequest request) async {
+  Future<RecordPaymentResult> recordPayment(
+    RecordPaymentRequest request,
+  ) async {
     final result = await service.recordPayment(request);
     if (result.affectsFinancialState) invalidateFinancialState();
     return result;
@@ -672,22 +680,25 @@ class AppState extends ChangeNotifier {
       dashboardFuture = null;
     }
     final generation = _generation;
-    return dashboardFuture ??= service.dashboard().then((value) {
-      if (_disposed || generation != _generation) return value;
-      dashboard = value;
-      if (repository is SnapshotRepository) {
-        (repository as SnapshotRepository).data = value;
-      }
-      tickets
-        ..clear()
-        ..addAll(value.tickets);
-      return value;
-    }).catchError((Object error) {
-      // Surface a failed (re)load so DashboardGate swaps any stale success
-      // snapshot for its error/retry state instead of hiding the failure.
-      if (!_disposed && generation == _generation) notifyListeners();
-      throw error;
-    });
+    return dashboardFuture ??= service
+        .dashboard()
+        .then((value) {
+          if (_disposed || generation != _generation) return value;
+          dashboard = value;
+          if (repository is SnapshotRepository) {
+            (repository as SnapshotRepository).data = value;
+          }
+          tickets
+            ..clear()
+            ..addAll(value.tickets);
+          return value;
+        })
+        .catchError((Object error) {
+          // Surface a failed (re)load so DashboardGate swaps any stale success
+          // snapshot for its error/retry state instead of hiding the failure.
+          if (!_disposed && generation == _generation) notifyListeners();
+          throw error;
+        });
   }
 
   final CustomerRepository repository;

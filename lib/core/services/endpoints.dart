@@ -27,7 +27,8 @@ abstract final class EndpointDefinitions {
   static const String confirmTenantContextRpc = 'confirm_tenant_context';
   static const String tenantFeatureEnabledRpc = 'tenant_feature_enabled';
   static const String publicBrandingRpc = 'public_platform_branding';
-  static const String markNotificationsReadRpc = 'customer_mark_notifications_read';
+  static const String markNotificationsReadRpc =
+      'customer_mark_notifications_read';
 
   /// Admin-only (server raises `Forbidden` for customer sessions). Flutter
   /// never calls it: the customer's outstanding total is derived from their
@@ -54,25 +55,28 @@ abstract final class EndpointDefinitions {
     'outstanding':
         "derived from own bills rows: sum(amount - paid) over customer_bills",
     // C. Network/service status.
-    'networkServiceStatus':
-        "customer_network_status (policy safe_customer_status) + customer_connections",
+    'networkServiceStatus': "customer_network_status (policy safe_customer_status) + customer_connections",
     // D. Customer bills.
-    'customerBills': "bills · own rows, billing_month desc, limit 50 (customer_bills)",
+    'customerBills':
+        "bills · own rows, billing_month desc, limit 50 (customer_bills)",
     'customerBillDetail': "bills · own rows filtered by id (customer_bills)",
     // E. Customer payments.
-    'customerPayments': "payments · own rows, created_at desc (customer_payments)",
-    'customerReceiptDetail': "payments · own rows filtered by id (customer_payments)",
+    'customerPayments':
+        "payments · own rows, created_at desc (customer_payments)",
+    'customerReceiptDetail':
+        "payments · own rows filtered by id (customer_payments)",
     // F. Available packages.
-    'availablePackages': "packages · active catalog (policy available_packages)",
-    'currentPackage': "own package_id resolved against packages (available_packages)",
+    'availablePackages':
+        "packages · active catalog (policy available_packages)",
+    'currentPackage':
+        "own package_id resolved against packages (available_packages)",
     // G/H. Tickets.
     'customerTickets': "support_tickets · own rows (policy customer_tickets)",
-    'createTicket':
-        "support_tickets insert, tenant/customer set server-side (policy customer_create_ticket)",
+    'createTicket': "support_tickets insert, tenant/customer set server-side (policy customer_create_ticket)",
     // I/J. Service requests.
-    'customerServiceRequests': "service_requests · own rows (policy customer_requests)",
-    'createServiceRequest':
-        "service_requests insert, tenant/customer set server-side (policy customer_create_request)",
+    'customerServiceRequests':
+        "service_requests · own rows (policy customer_requests)",
+    'createServiceRequest': "service_requests insert, tenant/customer set server-side (policy customer_create_request)",
     // Profile refresh reuses the same own-row read.
     'refreshProfile': "customers · own row re-selected by session RLS",
   };
@@ -83,7 +87,8 @@ abstract final class EndpointDefinitions {
     'requestPayment': 'no hosted payment initiation or gateway',
     'paymentRequest': 'no hosted payment initiation or gateway',
     'usage': 'no hosted usage telemetry for customers',
-    'attachment': 'attachments out of scope (no hosted storage API for customers)',
+    'attachment':
+        'attachments out of scope (no hosted storage API for customers)',
     'invoiceDocument': 'no hosted document generation',
     'receiptDocument': 'no hosted document generation',
     'equipment': 'no hosted equipment inventory API',

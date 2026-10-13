@@ -92,7 +92,10 @@ class PlatformReportsScreen extends StatelessWidget {
                   Text(
                     'Platform-wide aggregates — no tenant data.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               );
@@ -162,7 +165,9 @@ class PlatformReportsScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: _summaryStat('Tenants Checked', '${rows.length}')),
+                Expanded(
+                  child: _summaryStat('Tenants Checked', '${rows.length}'),
+                ),
                 Container(width: 1, height: 40, color: AppColors.line),
                 Expanded(
                   child: _summaryStat('Need Attention', '${exceptions.length}'),

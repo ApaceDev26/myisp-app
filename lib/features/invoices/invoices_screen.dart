@@ -58,12 +58,7 @@ class InvoiceDetails extends StatelessWidget {
                   Text('Paid amount: ${money(invoice.paidAmount!)}'),
                 if (invoice.paidAmount != null)
                   Text(
-                    'Remaining due: ${money(
-                      (invoice.amount - invoice.paidAmount!).clamp(
-                        0,
-                        invoice.amount,
-                      ),
-                    )}',
+                    'Remaining due: ${money((invoice.amount - invoice.paidAmount!).clamp(0, invoice.amount))}',
                   ),
                 const SizedBox(height: 12),
                 StatusBadge(
@@ -106,9 +101,7 @@ class PaymentHistoryScreen extends StatelessWidget {
   final bool embedded;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: embedded
-        ? null
-        : AppBar(title: const Text('Payment History')),
+    appBar: embedded ? null : AppBar(title: const Text('Payment History')),
     body: PageBody(
       children: [
         InfoCard(

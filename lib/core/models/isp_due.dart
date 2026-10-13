@@ -18,7 +18,10 @@ abstract final class IspDueRules {
   /// A row whose status says `paid` while its columns still show a balance
   /// is treated as settled here (backend data inconsistency — documented
   /// in the phase report); the dashboard KPI stays amount-authoritative.
-  static const Set<String> neverDue = {'paid', ...IspInvoiceStatus.nonCollectible};
+  static const Set<String> neverDue = {
+    'paid',
+    ...IspInvoiceStatus.nonCollectible,
+  };
 
   /// Bucket date arithmetic: `today - N days` as a date-only value, so a
   /// `lt.` bound compares calendar days (never timestamps).
@@ -192,7 +195,11 @@ class IspDueItem {
 /// actually loaded and labels the KPI card "shown results".
 @immutable
 class IspDuePage {
-  const IspDuePage({required this.items, required this.offset, required this.hasMore});
+  const IspDuePage({
+    required this.items,
+    required this.offset,
+    required this.hasMore,
+  });
 
   final List<IspDueItem> items;
   final int offset;
@@ -216,11 +223,7 @@ class IspDueSummary {
   });
 
   factory IspDueSummary.of(List<IspDueItem> items) {
-    num outstanding = 0,
-        overdue = 0,
-        dueToday = 0,
-        over7 = 0,
-        over30 = 0;
+    num outstanding = 0, overdue = 0, dueToday = 0, over7 = 0, over30 = 0;
     final withDue = <String>{};
     final overdueCustomers = <String>{};
     for (final item in items) {

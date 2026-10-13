@@ -253,9 +253,7 @@ abstract class PortalService {
   Future<ExpenseMutationResult> voidExpense(String expenseId);
 
   /// Create (draft without id) or edit/archive ONE category.
-  Future<ExpenseMutationResult> saveExpenseCategory(
-    ExpenseCategoryDraft draft,
-  );
+  Future<ExpenseMutationResult> saveExpenseCategory(ExpenseCategoryDraft draft);
 }
 
 class ServiceUnavailable implements Exception {

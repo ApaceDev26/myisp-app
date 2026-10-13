@@ -17,11 +17,7 @@ import '../self_service/dashboard_extras.dart';
 /// Every action opens an existing screen or switches to an existing tab;
 /// nothing here is a stub or demo-only widget.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({
-    super.key,
-    required this.onSupport,
-    this.onGoToTab,
-  });
+  const HomeScreen({super.key, required this.onSupport, this.onGoToTab});
 
   final VoidCallback onSupport;
 
@@ -36,7 +32,13 @@ class HomeScreen extends StatelessWidget {
       go(tabId);
       return;
     }
-    openPage(context, Scaffold(appBar: AppBar(title: Text(title)), body: page));
+    openPage(
+      context,
+      Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: page,
+      ),
+    );
   }
 
   /// Equal-width tile row that reflows when feature-gated tiles are absent.
@@ -81,7 +83,11 @@ class HomeScreen extends StatelessWidget {
                     child: const CircleAvatar(
                       radius: 24,
                       backgroundColor: AppColors.white,
-                      child: Icon(Icons.person, color: AppColors.bright, size: 32),
+                      child: Icon(
+                        Icons.person,
+                        color: AppColors.bright,
+                        size: 32,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -99,7 +105,10 @@ class HomeScreen extends StatelessWidget {
                         ),
                         const Text(
                           'Hello, welcome back',
-                          style: TextStyle(color: AppColors.white, fontSize: 12),
+                          style: TextStyle(
+                            color: AppColors.white,
+                            fontSize: 12,
+                          ),
                         ),
                         Text(
                           r.customer.name,
@@ -149,7 +158,9 @@ class HomeScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const IconBubble(Icons.calendar_month_outlined),
+                                  const IconBubble(
+                                    Icons.calendar_month_outlined,
+                                  ),
                                   const SizedBox(height: 8),
                                   const Text(
                                     'Current Bill',
@@ -223,7 +234,8 @@ class HomeScreen extends StatelessWidget {
                       ActionTile(
                         'Bills',
                         Icons.description_outlined,
-                        () => _go(context, 'bills', 'Bills', const BillsScreen()),
+                        () =>
+                            _go(context, 'bills', 'Bills', const BillsScreen()),
                         filled: true,
                       ),
                     if (payments)

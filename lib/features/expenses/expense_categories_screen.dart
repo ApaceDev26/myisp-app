@@ -78,9 +78,7 @@ class _ExpenseCategoriesScreenState extends State<ExpenseCategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final canCreate = ExpenseAccess.canCreate(
-      AppScope.of(context).userContext,
-    );
+    final canCreate = ExpenseAccess.canCreate(AppScope.of(context).userContext);
     return ModuleScaffold(
       title: 'Expense categories',
       actions: [
@@ -93,10 +91,8 @@ class _ExpenseCategoriesScreenState extends State<ExpenseCategoriesScreen> {
           IconButton(
             tooltip: 'Add category',
             icon: const Icon(Icons.add, size: 24),
-            onPressed: () => openPage(
-              context,
-              const ExpenseCategoryFormScreen(),
-            ),
+            onPressed: () =>
+                openPage(context, const ExpenseCategoryFormScreen()),
           ),
       ],
       body: RefreshIndicator(
@@ -131,7 +127,8 @@ class _ExpenseCategoriesScreenState extends State<ExpenseCategoriesScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(18),
                 child: ServiceState(
-                  message: 'No categories yet. Add one to group expenses '
+                  message:
+                      'No categories yet. Add one to group expenses '
                       'in the P&L report.',
                   onRetry: _reload,
                   empty: true,
@@ -154,10 +151,8 @@ class _ExpenseCategoriesScreenState extends State<ExpenseCategoriesScreen> {
 
   Widget _buildRow(BuildContext context, IspExpenseCategory category) {
     return InkWell(
-      onTap: () => openPage(
-        context,
-        ExpenseCategoryFormScreen(category: category),
-      ),
+      onTap: () =>
+          openPage(context, ExpenseCategoryFormScreen(category: category)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(

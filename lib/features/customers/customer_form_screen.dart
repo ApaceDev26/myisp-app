@@ -121,8 +121,9 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
     _populated = true;
   }
 
-  static String _feeText(num value) =>
-      value == value.roundToDouble() ? value.round().toString() : value.toString();
+  static String _feeText(num value) => value == value.roundToDouble()
+      ? value.round().toString()
+      : value.toString();
 
   /// Submits exactly once: the in-progress lock plus the form key means a
   /// rapid double tap can never produce two writes. The service
@@ -211,8 +212,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                   return const PageBody(
                     children: [
                       ServiceState(
-                        message:
-                            'Customer not found or no longer available.',
+                        message: 'Customer not found or no longer available.',
                         empty: true,
                       ),
                     ],
@@ -238,9 +238,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
               Row(
                 children: [
                   Icon(
-                    success
-                        ? Icons.check_circle_outline
-                        : Icons.error_outline,
+                    success ? Icons.check_circle_outline : Icons.error_outline,
                     color: success ? AppColors.green : AppColors.red,
                   ),
                   const SizedBox(width: 10),

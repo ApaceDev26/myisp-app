@@ -71,11 +71,10 @@ enum AppRole {
   /// [AppRole.superAdmin]; without a tenant it stays [AppRole.unknown].
   static AppRole parse(Object? raw, {bool hasTenantContext = false}) {
     if (raw == null) return AppRole.unknown;
-    final value = raw
-        .toString()
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[\s\-]+'), '_');
+    final value = raw.toString().trim().toLowerCase().replaceAll(
+      RegExp(r'[\s\-]+'),
+      '_',
+    );
     if (value.isEmpty || value.length > 64) return AppRole.unknown;
     if (_superAdmin.contains(value)) return AppRole.superAdmin;
     if (_superAdminEmployee.contains(value)) return AppRole.superAdminEmployee;

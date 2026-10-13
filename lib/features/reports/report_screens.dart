@@ -23,7 +23,12 @@ import 'reports_home_screen.dart';
 
 /// One KPI tile of a report's overview grid.
 class ReportKpi {
-  const ReportKpi(this.label, this.value, this.icon, {this.color = AppColors.blue});
+  const ReportKpi(
+    this.label,
+    this.value,
+    this.icon, {
+    this.color = AppColors.blue,
+  });
 
   final String label;
   final String value;
@@ -61,7 +66,10 @@ String _shortId(String id) => id.length <= 8 ? id : '${id.substring(0, 8)}…';
 List<Widget> kpiSection(List<ReportKpi> cards) {
   if (cards.isEmpty) return const <Widget>[];
   return [
-    const Padding(padding: EdgeInsets.only(bottom: 8), child: SectionTitle('Overview')),
+    const Padding(
+      padding: EdgeInsets.only(bottom: 8),
+      child: SectionTitle('Overview'),
+    ),
     LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth >= 720 ? 4 : 2;
@@ -75,7 +83,12 @@ List<Widget> kpiSection(List<ReportKpi> cards) {
           physics: const NeverScrollableScrollPhysics(),
           children: [
             for (final card in cards)
-              StatCard(label: card.label, value: card.value, icon: card.icon, color: card.color),
+              StatCard(
+                label: card.label,
+                value: card.value,
+                icon: card.icon,
+                color: card.color,
+              ),
           ],
         );
       },
@@ -195,7 +208,7 @@ Widget reportSectionAsync<T>({
             ? error.message
             : error is ServiceUnavailable
             ? 'Your ISP has not connected this service yet. Please try '
-                'again later.'
+                  'again later.'
             : 'Unable to load data. Please try again.',
         onRetry: onRetry,
       );
@@ -226,7 +239,7 @@ Widget reportAsync<T>({
             ? error.message
             : error is ServiceUnavailable
             ? 'Your ISP has not connected this service yet. Please try '
-                'again later.'
+                  'again later.'
             : 'Unable to load data. Please try again.',
         onRetry: onRetry,
       );
@@ -326,7 +339,9 @@ Widget _customerLink(BuildContext context, String name, String? customerId) {
   final target = customerId ?? '';
   return GestureDetector(
     behavior: HitTestBehavior.opaque,
-    onTap: target.isEmpty ? null : () => openPage(context, CustomerDetailScreen(customerId: target)),
+    onTap: target.isEmpty
+        ? null
+        : () => openPage(context, CustomerDetailScreen(customerId: target)),
     child: Text(
       label,
       maxLines: 1,
@@ -400,61 +415,64 @@ class CollectionReportScreen extends StatelessWidget {
             state.userContext,
             IspReportKind.billing,
           );
-          final showStaff = staffBreakdown &&
-              IspReportAccess.canOpen(
-                state.userContext,
-                IspReportKind.payment,
-              );
+          final showStaff =
+              staffBreakdown &&
+              IspReportAccess.canOpen(state.userContext, IspReportKind.payment);
           return [
             ...kpiSection([
-              ReportKpi('Total Collected', money(report.total), Icons.payments_outlined, color: AppColors.green),
-              ReportKpi('Payments', '${report.count}', Icons.receipt_long_outlined, color: AppColors.blue),
-              ReportKpi('Average Payment', money(report.average), Icons.percent, color: AppColors.cyan),
+              ReportKpi(
+                'Total Collected',
+                money(report.total),
+                Icons.payments_outlined,
+                color: AppColors.green,
+              ),
+              ReportKpi(
+                'Payments',
+                '${report.count}',
+                Icons.receipt_long_outlined,
+                color: AppColors.blue,
+              ),
+              ReportKpi(
+                'Average Payment',
+                money(report.average),
+                Icons.percent,
+                color: AppColors.cyan,
+              ),
             ]),
             // Cash vs online: derived ONLY from the backend's method
             // breakdown (never a second fetch, never a per-row guess).
-            ...barSection(
-              'Cash vs Online',
-              [
-                for (final channel in report.channels)
-                  ReportBar(
-                    _labelOf(channel.label),
-                    money(channel.value),
-                    _fractionOf(channel.value, report.total),
-                  ),
-              ],
-              color: AppColors.cyan,
-            ),
-            ...barSection(
-              'By Method',
-              [
-                for (final slice in report.methods)
-                  ReportBar(
-                    _labelOf(slice.label),
-                    money(slice.value),
-                    _fractionOf(slice.value, report.total),
-                  ),
-              ],
-              color: AppColors.green,
-            ),
+            ...barSection('Cash vs Online', [
+              for (final channel in report.channels)
+                ReportBar(
+                  _labelOf(channel.label),
+                  money(channel.value),
+                  _fractionOf(channel.value, report.total),
+                ),
+            ], color: AppColors.cyan),
+            ...barSection('By Method', [
+              for (final slice in report.methods)
+                ReportBar(
+                  _labelOf(slice.label),
+                  money(slice.value),
+                  _fractionOf(slice.value, report.total),
+                ),
+            ], color: AppColors.green),
             // Trend only with real history: at least two buckets, never a
             // fabricated series for a single day.
             if (report.hasTrendHistory)
-              ...barSection(
-                'Daily Trend',
-                [
-                  for (final slice in report.daily)
-                    ReportBar(
-                      slice.label,
-                      money(slice.value),
-                      _fractionOf(
-                        slice.value,
-                        report.daily.map((d) => d.value).fold<num>(0, (a, b) => a > b ? a : b),
-                      ),
+              ...barSection('Daily Trend', [
+                for (final slice in report.daily)
+                  ReportBar(
+                    slice.label,
+                    money(slice.value),
+                    _fractionOf(
+                      slice.value,
+                      report.daily
+                          .map((d) => d.value)
+                          .fold<num>(0, (a, b) => a > b ? a : b),
                     ),
-                ],
-                color: AppColors.blue,
-              ),
+                  ),
+              ], color: AppColors.blue),
             // Paid / partial / unpaid invoice summary of the SAME window,
             // read from the (cached) billing report — feature-gated, so a
             // plan without billing omits it entirely.
@@ -470,11 +488,23 @@ class CollectionReportScreen extends StatelessWidget {
                       padding: 12,
                       child: Column(
                         children: [
-                          _invoiceStateRow('Paid', billing.paidCount, AppColors.green),
+                          _invoiceStateRow(
+                            'Paid',
+                            billing.paidCount,
+                            AppColors.green,
+                          ),
                           const Divider(height: 14, color: AppColors.line),
-                          _invoiceStateRow('Partial', billing.partialCount, AppColors.amber),
+                          _invoiceStateRow(
+                            'Partial',
+                            billing.partialCount,
+                            AppColors.amber,
+                          ),
                           const Divider(height: 14, color: AppColors.line),
-                          _invoiceStateRow('Unpaid', billing.unpaidCount, AppColors.muted),
+                          _invoiceStateRow(
+                            'Unpaid',
+                            billing.unpaidCount,
+                            AppColors.muted,
+                          ),
                         ],
                       ),
                     ),
@@ -492,18 +522,14 @@ class CollectionReportScreen extends StatelessWidget {
                 builder: (payments) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ...barSection(
-                      'By Staff',
-                      [
-                        for (final slice in payments.collectors)
-                          ReportBar(
-                            slice.label.isEmpty ? 'Unassigned' : slice.label,
-                            money(slice.value),
-                            _fractionOf(slice.value, payments.collectedTotal),
-                          ),
-                      ],
-                      color: AppColors.purple,
-                    ),
+                    ...barSection('By Staff', [
+                      for (final slice in payments.collectors)
+                        ReportBar(
+                          slice.label.isEmpty ? 'Unassigned' : slice.label,
+                          money(slice.value),
+                          _fractionOf(slice.value, payments.collectedTotal),
+                        ),
+                    ], color: AppColors.purple),
                   ],
                 ),
               ),
@@ -516,7 +542,8 @@ class CollectionReportScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     for (var i = 0; i < report.rows.length; i++) ...[
-                      if (i > 0) const Divider(height: 14, color: AppColors.line),
+                      if (i > 0)
+                        const Divider(height: 14, color: AppColors.line),
                       _collectionRow(context2, report.rows[i]),
                     ],
                   ],
@@ -556,7 +583,10 @@ class CollectionReportScreen extends StatelessWidget {
                     details.isEmpty ? '—' : details,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               ),
@@ -628,12 +658,42 @@ class _DueReportScreenState extends State<DueReportScreen> {
         ),
         content: (report) => [
           ...kpiSection([
-            ReportKpi('Outstanding', money(report.totalOutstanding), Icons.pending_actions_outlined, color: AppColors.purple),
-            ReportKpi('Overdue', money(report.totalOverdue), Icons.error_outline, color: AppColors.red),
-            ReportKpi('Customers With Due', '${report.customersWithDue}', Icons.people_outline, color: AppColors.blue),
-            ReportKpi('Due Today', money(report.dueToday), Icons.schedule_outlined, color: AppColors.amber),
-            ReportKpi('Overdue 7+ Days', money(report.overdue7), Icons.hourglass_bottom, color: AppColors.red),
-            ReportKpi('Overdue 30+ Days', money(report.overdue30), Icons.warning_amber_outlined, color: AppColors.red),
+            ReportKpi(
+              'Outstanding',
+              money(report.totalOutstanding),
+              Icons.pending_actions_outlined,
+              color: AppColors.purple,
+            ),
+            ReportKpi(
+              'Overdue',
+              money(report.totalOverdue),
+              Icons.error_outline,
+              color: AppColors.red,
+            ),
+            ReportKpi(
+              'Customers With Due',
+              '${report.customersWithDue}',
+              Icons.people_outline,
+              color: AppColors.blue,
+            ),
+            ReportKpi(
+              'Due Today',
+              money(report.dueToday),
+              Icons.schedule_outlined,
+              color: AppColors.amber,
+            ),
+            ReportKpi(
+              'Overdue 7+ Days',
+              money(report.overdue7),
+              Icons.hourglass_bottom,
+              color: AppColors.red,
+            ),
+            ReportKpi(
+              'Overdue 30+ Days',
+              money(report.overdue30),
+              Icons.warning_amber_outlined,
+              color: AppColors.red,
+            ),
           ]),
           SectionTitle('Invoices (${report.rowsTotal})'),
           if (report.rows.isEmpty)
@@ -687,7 +747,10 @@ class _DueReportScreenState extends State<DueReportScreen> {
                     subtitle.isEmpty ? '—' : subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               ),
@@ -730,50 +793,50 @@ class CustomerReportScreen extends StatelessWidget {
         prefix: (_) => const ReportRangeSelector(),
         content: (report) => [
           ...kpiSection([
-            ReportKpi('Total Customers', '${report.total}', Icons.people_outline, color: AppColors.blue),
-            ReportKpi('New In Period', '${report.newInPeriod}', Icons.person_add_alt_outlined, color: AppColors.green),
+            ReportKpi(
+              'Total Customers',
+              '${report.total}',
+              Icons.people_outline,
+              color: AppColors.blue,
+            ),
+            ReportKpi(
+              'New In Period',
+              '${report.newInPeriod}',
+              Icons.person_add_alt_outlined,
+              color: AppColors.green,
+            ),
           ]),
-          ...barSection(
-            'By Status',
-            [
-              for (final slice in report.statuses)
-                ReportBar(
-                  _labelOf(slice.label),
-                  '${slice.count}',
-                  _fractionOf(slice.count, report.total),
-                ),
-            ],
-            color: AppColors.blue,
-          ),
-          ...barSection(
-            'By Package',
-            [
-              for (final slice in report.packages)
+          ...barSection('By Status', [
+            for (final slice in report.statuses)
+              ReportBar(
+                _labelOf(slice.label),
+                '${slice.count}',
+                _fractionOf(slice.count, report.total),
+              ),
+          ], color: AppColors.blue),
+          ...barSection('By Package', [
+            for (final slice in report.packages)
+              ReportBar(
+                slice.label,
+                '${slice.count}',
+                _fractionOf(slice.count, report.total),
+              ),
+          ], color: AppColors.purple),
+          // Growth is a trend: rendered only with real multi-bucket history.
+          if (report.hasGrowthHistory)
+            ...barSection('New Customers', [
+              for (final slice in report.growth)
                 ReportBar(
                   slice.label,
                   '${slice.count}',
-                  _fractionOf(slice.count, report.total),
-                ),
-            ],
-            color: AppColors.purple,
-          ),
-          // Growth is a trend: rendered only with real multi-bucket history.
-          if (report.hasGrowthHistory)
-            ...barSection(
-              'New Customers',
-              [
-                for (final slice in report.growth)
-                  ReportBar(
-                    slice.label,
-                    '${slice.count}',
-                    _fractionOf(
-                      slice.count,
-                      report.growth.map((g) => g.count).fold<num>(0, (a, b) => a > b ? a : b),
-                    ),
+                  _fractionOf(
+                    slice.count,
+                    report.growth
+                        .map((g) => g.count)
+                        .fold<num>(0, (a, b) => a > b ? a : b),
                   ),
-              ],
-              color: AppColors.green,
-            ),
+                ),
+            ], color: AppColors.green),
         ],
       ),
     );
@@ -802,28 +865,56 @@ class BillingReportScreen extends StatelessWidget {
         prefix: (_) => const ReportRangeSelector(),
         content: (report) => [
           ...kpiSection([
-            ReportKpi('Invoices', '${report.invoiceCount}', Icons.receipt_long_outlined, color: AppColors.blue),
-            ReportKpi('Total Billed', money(report.totalBilled), Icons.account_balance_outlined, color: AppColors.blue),
-            ReportKpi('Collected', money(report.collected), Icons.payments_outlined, color: AppColors.green),
-            ReportKpi('Remaining Due', money(report.remainingDue), Icons.pending_actions_outlined, color: AppColors.purple),
-            ReportKpi('Overdue Amount', money(report.overdueAmount), Icons.error_outline, color: AppColors.red),
-            ReportKpi('Overdue Invoices', '${report.overdueCount}', Icons.warning_amber_outlined, color: AppColors.red),
+            ReportKpi(
+              'Invoices',
+              '${report.invoiceCount}',
+              Icons.receipt_long_outlined,
+              color: AppColors.blue,
+            ),
+            ReportKpi(
+              'Total Billed',
+              money(report.totalBilled),
+              Icons.account_balance_outlined,
+              color: AppColors.blue,
+            ),
+            ReportKpi(
+              'Collected',
+              money(report.collected),
+              Icons.payments_outlined,
+              color: AppColors.green,
+            ),
+            ReportKpi(
+              'Remaining Due',
+              money(report.remainingDue),
+              Icons.pending_actions_outlined,
+              color: AppColors.purple,
+            ),
+            ReportKpi(
+              'Overdue Amount',
+              money(report.overdueAmount),
+              Icons.error_outline,
+              color: AppColors.red,
+            ),
+            ReportKpi(
+              'Overdue Invoices',
+              '${report.overdueCount}',
+              Icons.warning_amber_outlined,
+              color: AppColors.red,
+            ),
           ]),
-          ...barSection(
-            'Monthly Billed',
-            [
-              for (final bucket in report.monthly)
-                ReportBar(
-                  bucket.label,
-                  money(bucket.billed),
-                  _fractionOf(
-                    bucket.billed,
-                    report.monthly.map((m) => m.billed).fold<num>(0, (a, b) => a > b ? a : b),
-                  ),
+          ...barSection('Monthly Billed', [
+            for (final bucket in report.monthly)
+              ReportBar(
+                bucket.label,
+                money(bucket.billed),
+                _fractionOf(
+                  bucket.billed,
+                  report.monthly
+                      .map((m) => m.billed)
+                      .fold<num>(0, (a, b) => a > b ? a : b),
                 ),
-            ],
-            color: AppColors.blue,
-          ),
+              ),
+          ], color: AppColors.blue),
           SectionTitle('Invoice States'),
           InfoCard(
             padding: 12,
@@ -898,51 +989,61 @@ class PaymentReportScreen extends StatelessWidget {
         prefix: (_) => const ReportRangeSelector(),
         content: (report) => [
           ...kpiSection([
-            ReportKpi('Collected', money(report.collectedTotal), Icons.payments_outlined, color: AppColors.green),
-            ReportKpi('Collections', '${report.collectedCount}', Icons.check_circle_outline, color: AppColors.green),
-            ReportKpi('Failed Money', money(report.failedTotal), Icons.error_outline, color: AppColors.red),
-            ReportKpi('Failed Rows', '${report.failedCount}', Icons.cancel_outlined, color: AppColors.red),
+            ReportKpi(
+              'Collected',
+              money(report.collectedTotal),
+              Icons.payments_outlined,
+              color: AppColors.green,
+            ),
+            ReportKpi(
+              'Collections',
+              '${report.collectedCount}',
+              Icons.check_circle_outline,
+              color: AppColors.green,
+            ),
+            ReportKpi(
+              'Failed Money',
+              money(report.failedTotal),
+              Icons.error_outline,
+              color: AppColors.red,
+            ),
+            ReportKpi(
+              'Failed Rows',
+              '${report.failedCount}',
+              Icons.cancel_outlined,
+              color: AppColors.red,
+            ),
           ]),
-          ...barSection(
-            'By Method',
-            [
-              for (final slice in report.methods)
+          ...barSection('By Method', [
+            for (final slice in report.methods)
+              ReportBar(
+                _labelOf(slice.label),
+                money(slice.value),
+                _fractionOf(slice.value, report.collectedTotal),
+              ),
+          ], color: AppColors.green),
+          ...barSection('By Status', [
+            for (final slice in report.statuses)
+              ReportBar(
+                _labelOf(slice.label),
+                money(slice.value),
+                _fractionOf(
+                  slice.value,
+                  report.statuses
+                      .map((s) => s.value)
+                      .fold<num>(0, (a, b) => a > b ? a : b),
+                ),
+              ),
+          ], color: AppColors.cyan),
+          if (showCollector)
+            ...barSection('By Collector', [
+              for (final slice in report.collectors)
                 ReportBar(
-                  _labelOf(slice.label),
+                  slice.label.isEmpty ? 'Unassigned' : slice.label,
                   money(slice.value),
                   _fractionOf(slice.value, report.collectedTotal),
                 ),
-            ],
-            color: AppColors.green,
-          ),
-          ...barSection(
-            'By Status',
-            [
-              for (final slice in report.statuses)
-                ReportBar(
-                  _labelOf(slice.label),
-                  money(slice.value),
-                  _fractionOf(
-                    slice.value,
-                    report.statuses.map((s) => s.value).fold<num>(0, (a, b) => a > b ? a : b),
-                  ),
-                ),
-            ],
-            color: AppColors.cyan,
-          ),
-          if (showCollector)
-            ...barSection(
-              'By Collector',
-              [
-                for (final slice in report.collectors)
-                  ReportBar(
-                    slice.label.isEmpty ? 'Unassigned' : slice.label,
-                    money(slice.value),
-                    _fractionOf(slice.value, report.collectedTotal),
-                  ),
-              ],
-              color: AppColors.purple,
-            ),
+            ], color: AppColors.purple),
           SectionTitle('Payments (${report.rowsTotal})'),
           if (report.rows.isEmpty)
             const _EmptyNote('No payments in this range.')
@@ -970,7 +1071,9 @@ class PaymentReportScreen extends StatelessWidget {
       if (row.status.isNotEmpty) _labelOf(row.status),
       if (row.transactionId.isNotEmpty) row.transactionId,
     ].join(' • ');
-    final collected = !IspPaymentStatus.failed.contains(row.status.trim().toLowerCase());
+    final collected = !IspPaymentStatus.failed.contains(
+      row.status.trim().toLowerCase(),
+    );
     final canOpenPayment = row.id.isNotEmpty;
     return InkWell(
       onTap: canOpenPayment
@@ -996,7 +1099,10 @@ class PaymentReportScreen extends StatelessWidget {
                     details.isEmpty ? '—' : details,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               ),
@@ -1045,10 +1151,30 @@ class PackageReportScreen extends StatelessWidget {
             ),
           ),
           ...kpiSection([
-            ReportKpi('Active Customers', '${report.activeTotal}', Icons.people_outline, color: AppColors.green),
-            ReportKpi('Monthly Recurring', money(report.monthlyRecurringTotal), Icons.payments_outlined, color: AppColors.purple),
-            ReportKpi('Unassigned', '${report.unassigned}', Icons.person_off_outlined, color: AppColors.muted),
-            ReportKpi('Packages', '${report.packages.length}', Icons.wifi, color: AppColors.cyan),
+            ReportKpi(
+              'Active Customers',
+              '${report.activeTotal}',
+              Icons.people_outline,
+              color: AppColors.green,
+            ),
+            ReportKpi(
+              'Monthly Recurring',
+              money(report.monthlyRecurringTotal),
+              Icons.payments_outlined,
+              color: AppColors.purple,
+            ),
+            ReportKpi(
+              'Unassigned',
+              '${report.unassigned}',
+              Icons.person_off_outlined,
+              color: AppColors.muted,
+            ),
+            ReportKpi(
+              'Packages',
+              '${report.packages.length}',
+              Icons.wifi,
+              color: AppColors.cyan,
+            ),
           ]),
           SectionTitle('Packages (${report.packages.length})'),
           if (report.packages.isEmpty)
@@ -1133,38 +1259,39 @@ class ActivityReportScreen extends StatelessWidget {
         prefix: (_) => const ReportRangeSelector(),
         content: (report) => [
           ...kpiSection([
-            ReportKpi('Audit Events', '${report.rowsTotal}', Icons.history, color: AppColors.purple),
+            ReportKpi(
+              'Audit Events',
+              '${report.rowsTotal}',
+              Icons.history,
+              color: AppColors.purple,
+            ),
           ]),
-          ...barSection(
-            'By Actor',
-            [
-              for (final slice in report.actors)
-                ReportBar(
-                  slice.label,
-                  '${slice.count}',
-                  _fractionOf(
-                    slice.count,
-                    report.actors.map((a) => a.count).fold<num>(0, (a, b) => a > b ? a : b),
-                  ),
+          ...barSection('By Actor', [
+            for (final slice in report.actors)
+              ReportBar(
+                slice.label,
+                '${slice.count}',
+                _fractionOf(
+                  slice.count,
+                  report.actors
+                      .map((a) => a.count)
+                      .fold<num>(0, (a, b) => a > b ? a : b),
                 ),
-            ],
-            color: AppColors.purple,
-          ),
-          ...barSection(
-            'By Action',
-            [
-              for (final slice in report.actions)
-                ReportBar(
-                  _labelOf(slice.label),
-                  '${slice.count}',
-                  _fractionOf(
-                    slice.count,
-                    report.actions.map((a) => a.count).fold<num>(0, (a, b) => a > b ? a : b),
-                  ),
+              ),
+          ], color: AppColors.purple),
+          ...barSection('By Action', [
+            for (final slice in report.actions)
+              ReportBar(
+                _labelOf(slice.label),
+                '${slice.count}',
+                _fractionOf(
+                  slice.count,
+                  report.actions
+                      .map((a) => a.count)
+                      .fold<num>(0, (a, b) => a > b ? a : b),
                 ),
-            ],
-            color: AppColors.cyan,
-          ),
+              ),
+          ], color: AppColors.cyan),
           SectionTitle('Events (${report.rowsTotal})'),
           if (report.rows.isEmpty)
             const _EmptyNote('No activity in this range.')
@@ -1370,45 +1497,33 @@ class PnlReportScreen extends StatelessWidget {
                 empty: true,
               )
             else ...[
-              ...barSection(
-                'Expenses by Category',
-                [
-                  for (final slice in report.categories)
-                    ReportBar(
-                      slice.label,
-                      money(slice.value),
-                      _fractionOf(slice.value, maxOf(report.categories)),
-                    ),
-                ],
-                color: AppColors.red,
-              ),
-              ...barSection(
-                'Expenses by Method',
-                [
-                  for (final slice in report.methods)
-                    ReportBar(
-                      _labelOf(slice.label),
-                      money(slice.value),
-                      _fractionOf(slice.value, maxOf(report.methods)),
-                    ),
-                ],
-                color: AppColors.amber,
-              ),
+              ...barSection('Expenses by Category', [
+                for (final slice in report.categories)
+                  ReportBar(
+                    slice.label,
+                    money(slice.value),
+                    _fractionOf(slice.value, maxOf(report.categories)),
+                  ),
+              ], color: AppColors.red),
+              ...barSection('Expenses by Method', [
+                for (final slice in report.methods)
+                  ReportBar(
+                    _labelOf(slice.label),
+                    money(slice.value),
+                    _fractionOf(slice.value, maxOf(report.methods)),
+                  ),
+              ], color: AppColors.amber),
               // Trend only with real history (two or more buckets), the
               // same rule the collection report applies.
               if (report.daily.length > 1)
-                ...barSection(
-                  'Daily Trend',
-                  [
-                    for (final slice in report.daily)
-                      ReportBar(
-                        slice.label,
-                        money(slice.value),
-                        _fractionOf(slice.value, maxOf(report.daily)),
-                      ),
-                  ],
-                  color: AppColors.blue,
-                ),
+                ...barSection('Daily Trend', [
+                  for (final slice in report.daily)
+                    ReportBar(
+                      slice.label,
+                      money(slice.value),
+                      _fractionOf(slice.value, maxOf(report.daily)),
+                    ),
+                ], color: AppColors.blue),
               if (report.rows.isNotEmpty) ...[
                 const SectionTitle('Expenses In Range'),
                 InfoCard(

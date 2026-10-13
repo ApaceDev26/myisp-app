@@ -171,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
                     const Text(
                       'Sign in with your account • service availability '
-                          'depends on your ISP',
+                      'depends on your ISP',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 11, color: AppColors.muted),
                     ),

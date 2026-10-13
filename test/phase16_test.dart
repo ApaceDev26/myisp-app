@@ -19,15 +19,16 @@ import 'package:apace_isp/navigation/app_navigation.dart';
 import 'package:apace_isp/navigation/route_guard.dart';
 
 import 'customers_module_test.dart' show screenHost;
-import 'navigation_test.dart' show
-    allFeatures,
-    allowedIds,
-    customerContext,
-    ispAdminContext,
-    ispStaffContext,
-    stateFor,
-    superAdminContext,
-    superAdminStaffContext;
+import 'navigation_test.dart'
+    show
+        allFeatures,
+        allowedIds,
+        customerContext,
+        ispAdminContext,
+        ispStaffContext,
+        stateFor,
+        superAdminContext,
+        superAdminStaffContext;
 import 'phase6_test.dart' show Harness;
 
 // ---------------------------------------------------------------------------
@@ -163,7 +164,8 @@ PlatformReportOverview platformFixture() => const PlatformReportOverview(
 /// fabricated zero report.
 class FakeReportSession extends UnconnectedPortalService
     implements TenantSession {
-  FakeReportSession({UserContext? context}) : _context = context ?? ispAdminContext();
+  FakeReportSession({UserContext? context})
+    : _context = context ?? ispAdminContext();
 
   final UserContext? _context;
 
@@ -293,55 +295,58 @@ void main() {
       expect(range.end.hour, 0);
     });
 
-    test('cash vs online split derives from methods, never misfiles legacy', () {
-      final report = IspCollectionReport.fromEnvelope(const {
-        'total': 1150,
-        'count': 3,
-        'average': 383.33,
-        'methods': [
-          {'label': 'cash', 'amount': 600, 'count': 1},
-          {'label': 'bkash', 'amount': 400, 'count': 1},
-          {'label': 'manual', 'amount': 150, 'count': 1},
-        ],
-        'daily': [],
-        'rows': [],
-        'rows_total': 0,
-      });
-      final channels = {
-        for (final slice in report.channels) slice.label: slice.value,
-      };
-      expect(channels['cash'], 600);
-      expect(channels['online'], 400);
-      // The legacy label lands in `other` — visible, never counted online.
-      expect(channels['other'], 150);
+    test(
+      'cash vs online split derives from methods, never misfiles legacy',
+      () {
+        final report = IspCollectionReport.fromEnvelope(const {
+          'total': 1150,
+          'count': 3,
+          'average': 383.33,
+          'methods': [
+            {'label': 'cash', 'amount': 600, 'count': 1},
+            {'label': 'bkash', 'amount': 400, 'count': 1},
+            {'label': 'manual', 'amount': 150, 'count': 1},
+          ],
+          'daily': [],
+          'rows': [],
+          'rows_total': 0,
+        });
+        final channels = {
+          for (final slice in report.channels) slice.label: slice.value,
+        };
+        expect(channels['cash'], 600);
+        expect(channels['online'], 400);
+        // The legacy label lands in `other` — visible, never counted online.
+        expect(channels['other'], 150);
 
-      // A clean split offers no `other` slice at all.
-      final clean = IspCollectionReport.fromEnvelope(const {
-        'total': 1000,
-        'count': 2,
-        'average': 500,
-        'methods': [
-          {'label': 'cash', 'amount': 600, 'count': 1},
-          {'label': 'bkash', 'amount': 400, 'count': 1},
-        ],
-        'daily': [],
-        'rows': [],
-        'rows_total': 0,
-      });
-      expect(clean.channels.map((s) => s.label), ['cash', 'online']);
+        // A clean split offers no `other` slice at all.
+        final clean = IspCollectionReport.fromEnvelope(const {
+          'total': 1000,
+          'count': 2,
+          'average': 500,
+          'methods': [
+            {'label': 'cash', 'amount': 600, 'count': 1},
+            {'label': 'bkash', 'amount': 400, 'count': 1},
+          ],
+          'daily': [],
+          'rows': [],
+          'rows_total': 0,
+        });
+        expect(clean.channels.map((s) => s.label), ['cash', 'online']);
 
-      // All-zero methods render no channel row instead of a fake split.
-      final zero = IspCollectionReport.fromEnvelope(const {
-        'total': 0,
-        'count': 0,
-        'average': 0,
-        'methods': [],
-        'daily': [],
-        'rows': [],
-        'rows_total': 0,
-      });
-      expect(zero.channels, isEmpty);
-    });
+        // All-zero methods render no channel row instead of a fake split.
+        final zero = IspCollectionReport.fromEnvelope(const {
+          'total': 0,
+          'count': 0,
+          'average': 0,
+          'methods': [],
+          'daily': [],
+          'rows': [],
+          'rows_total': 0,
+        });
+        expect(zero.channels, isEmpty);
+      },
+    );
 
     test('platform overview parses metrics and degrades health gracefully', () {
       final full = PlatformReportOverview.fromEnvelopes(
@@ -375,10 +380,10 @@ void main() {
           },
         ],
       );
-      expect(
-        full.metrics.map((m) => m.label),
-        ['Total ISP tenants', 'Monthly recurring value'],
-      );
+      expect(full.metrics.map((m) => m.label), [
+        'Total ISP tenants',
+        'Monthly recurring value',
+      ]);
       expect(full.metrics.last.value, 48000);
       expect(full.automation, hasLength(2));
       // Only the tenant needing attention is an exception.
@@ -417,8 +422,14 @@ void main() {
       final noBilling = ispAdminContext(
         features: {...allFeatures, 'billing': false},
       );
-      expect(IspReportAccess.canOpen(noBilling, IspReportKind.billing), isFalse);
-      expect(IspReportAccess.canOpen(noBilling, IspReportKind.collection), isTrue);
+      expect(
+        IspReportAccess.canOpen(noBilling, IspReportKind.billing),
+        isFalse,
+      );
+      expect(
+        IspReportAccess.canOpen(noBilling, IspReportKind.collection),
+        isTrue,
+      );
       expect(
         IspReportAccess.visibleKinds(noBilling),
         isNot(contains(IspReportKind.billing)),
@@ -435,9 +446,7 @@ void main() {
       );
       expect(
         IspReportAccess.canViewStaffBreakdown(
-          ispStaffContext(
-            permissions: const ['reports.view', 'staff.view'],
-          ),
+          ispStaffContext(permissions: const ['reports.view', 'staff.view']),
         ),
         isTrue,
       );
@@ -487,7 +496,10 @@ void main() {
         isTrue,
       );
       expect(
-        RouteGuard.decideById(superAdminStaffContext(), 'platform.reports').denial,
+        RouteGuard.decideById(
+          superAdminStaffContext(),
+          'platform.reports',
+        ).denial,
         AccessDenial.missingPermission,
       );
       expect(
@@ -504,10 +516,7 @@ void main() {
       );
       expect(item.requiresTenant, isFalse);
       expect(item.requiredPermission, 'reports.view');
-      expect(
-        allowedIds(superAdminContext()),
-        contains('platform.reports'),
-      );
+      expect(allowedIds(superAdminContext()), contains('platform.reports'));
       expect(allowedIds(ispAdminContext()), contains('tenant.reports'));
     });
   });
@@ -517,44 +526,47 @@ void main() {
   // zero calls for denied callers, platform overview + degradation.
   // -------------------------------------------------------------------------
   group('16.3 report service', () {
-    test('report loads send the exact range params, billing uses local dates', () async {
-      final h = Harness()..role = 'isp_admin';
-      await h.login();
-      final range = IspReportRange.of(IspReportRangePreset.last7Days);
+    test(
+      'report loads send the exact range params, billing uses local dates',
+      () async {
+        final h = Harness()..role = 'isp_admin';
+        await h.login();
+        final range = IspReportRange.of(IspReportRangePreset.last7Days);
 
-      final collection = await h.api.loadIspCollectionReport(range);
-      expect(collection.total, 1500);
-      expect(h.rpcCount('tenant_collection_report'), 1);
-      final collectionParams = h.rpcParams['tenant_collection_report']!;
-      expect(collectionParams['p_from'], range.fromUtcIso);
-      expect(collectionParams['p_to'], range.toUtcIso);
-      expect(collectionParams['p_offset_minutes'], range.offsetMinutes);
-      expect(collectionParams['p_from'], contains('T')); // instants
+        final collection = await h.api.loadIspCollectionReport(range);
+        expect(collection.total, 1500);
+        expect(h.rpcCount('tenant_collection_report'), 1);
+        final collectionParams = h.rpcParams['tenant_collection_report']!;
+        expect(collectionParams['p_from'], range.fromUtcIso);
+        expect(collectionParams['p_to'], range.toUtcIso);
+        expect(collectionParams['p_offset_minutes'], range.offsetMinutes);
+        expect(collectionParams['p_from'], contains('T')); // instants
 
-      final due = await h.api.loadIspDueReport();
-      expect(due.invoiceCount, 2);
-      final dueParams = h.rpcParams['tenant_due_report']!;
-      expect(dueParams['p_as_of'], IspReportRange.localToday());
-      expect(dueParams['p_filter'], 'all');
+        final due = await h.api.loadIspDueReport();
+        expect(due.invoiceCount, 2);
+        final dueParams = h.rpcParams['tenant_due_report']!;
+        expect(dueParams['p_as_of'], IspReportRange.localToday());
+        expect(dueParams['p_filter'], 'all');
 
-      final billing = await h.api.loadIspBillingReport(range);
-      expect(billing.paidCount, 3);
-      expect(h.rpcCount('tenant_billing_report'), 1);
-      final billingParams = h.rpcParams['tenant_billing_report']!;
-      expect(billingParams['p_from'], range.fromDate);
-      expect(billingParams['p_to'], range.toDate);
-      expect(billingParams['p_as_of'], IspReportRange.localToday());
-      // Billing is date-anchored: plain local calendar dates, never UTC.
-      expect(
-        billingParams['p_from'],
-        matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')),
-      );
+        final billing = await h.api.loadIspBillingReport(range);
+        expect(billing.paidCount, 3);
+        expect(h.rpcCount('tenant_billing_report'), 1);
+        final billingParams = h.rpcParams['tenant_billing_report']!;
+        expect(billingParams['p_from'], range.fromDate);
+        expect(billingParams['p_to'], range.toDate);
+        expect(billingParams['p_as_of'], IspReportRange.localToday());
+        // Billing is date-anchored: plain local calendar dates, never UTC.
+        expect(
+          billingParams['p_from'],
+          matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')),
+        );
 
-      final activity = await h.api.loadIspActivityReport(range);
-      expect(activity.rowsTotal, 2);
-      expect(h.rpcParams['tenant_activity_report']!['p_limit'], 50);
-      await h.client.dispose();
-    });
+        final activity = await h.api.loadIspActivityReport(range);
+        expect(activity.rowsTotal, 2);
+        expect(h.rpcParams['tenant_activity_report']!['p_limit'], 50);
+        await h.client.dispose();
+      },
+    );
 
     test('a caller without reports.view issues ZERO report calls', () async {
       final h = Harness()..role = 'isp_employee'; // deny-all permissions
@@ -583,133 +595,147 @@ void main() {
       await h.client.dispose();
     });
 
-    test('super admin loads the platform overview in one platform call', () async {
-      final h = Harness()
-        ..role = 'super_admin'
-        ..omitTenant = true;
-      await h.login();
-      final overview = await h.api.loadPlatformReportOverview();
-      expect(
-        overview.metrics.map((m) => m.label),
-        contains('Total ISP tenants'),
-      );
-      expect(
-        overview.metrics
-            .firstWhere((m) => m.label == 'Monthly recurring value')
-            .value,
-        48000,
-      );
-      expect(overview.automation, hasLength(2));
-      expect(overview.automationExceptions, hasLength(1));
-      expect(h.rpcCount('platform_read'), 1);
-      expect(
-        h.rpcParams['platform_read'],
-        {'section': 'overview', 'filters': <String, dynamic>{}},
-      );
-      expect(h.rpcCount('platform_automation_health'), 1);
-      await h.client.dispose();
-    });
+    test(
+      'super admin loads the platform overview in one platform call',
+      () async {
+        final h = Harness()
+          ..role = 'super_admin'
+          ..omitTenant = true;
+        await h.login();
+        final overview = await h.api.loadPlatformReportOverview();
+        expect(
+          overview.metrics.map((m) => m.label),
+          contains('Total ISP tenants'),
+        );
+        expect(
+          overview.metrics
+              .firstWhere((m) => m.label == 'Monthly recurring value')
+              .value,
+          48000,
+        );
+        expect(overview.automation, hasLength(2));
+        expect(overview.automationExceptions, hasLength(1));
+        expect(h.rpcCount('platform_read'), 1);
+        expect(h.rpcParams['platform_read'], {
+          'section': 'overview',
+          'filters': <String, dynamic>{},
+        });
+        expect(h.rpcCount('platform_automation_health'), 1);
+        await h.client.dispose();
+      },
+    );
 
-    test('a missing optional health RPC degrades to an omitted section', () async {
-      final h = Harness()
-        ..role = 'super_admin'
-        ..omitTenant = true
-        ..platformAutomationMissing = true;
-      await h.login();
-      final overview = await h.api.loadPlatformReportOverview();
-      expect(overview.automation, isNull);
-      expect(overview.hasMetrics, isTrue);
-      expect(overview.automationExceptions, isEmpty);
-      await h.client.dispose();
-    });
+    test(
+      'a missing optional health RPC degrades to an omitted section',
+      () async {
+        final h = Harness()
+          ..role = 'super_admin'
+          ..omitTenant = true
+          ..platformAutomationMissing = true;
+        await h.login();
+        final overview = await h.api.loadPlatformReportOverview();
+        expect(overview.automation, isNull);
+        expect(overview.hasMetrics, isTrue);
+        expect(overview.automationExceptions, isEmpty);
+        await h.client.dispose();
+      },
+    );
 
-    test('platform staff without reports.view issues ZERO platform calls', () async {
-      final h = Harness()
-        ..role = 'super_admin_employee'
-        ..omitTenant = true
-        ..permissions = const ['tenants.view'];
-      await h.login();
-      await expectLater(
-        h.api.loadPlatformReportOverview(),
-        throwsA(isA<PortalFailure>()),
-      );
-      expect(h.rpcCount('platform_read'), 0);
-      expect(h.rpcCount('platform_automation_health'), 0);
-      await h.client.dispose();
-    });
+    test(
+      'platform staff without reports.view issues ZERO platform calls',
+      () async {
+        final h = Harness()
+          ..role = 'super_admin_employee'
+          ..omitTenant = true
+          ..permissions = const ['tenants.view'];
+        await h.login();
+        await expectLater(
+          h.api.loadPlatformReportOverview(),
+          throwsA(isA<PortalFailure>()),
+        );
+        expect(h.rpcCount('platform_read'), 0);
+        expect(h.rpcCount('platform_automation_health'), 0);
+        await h.client.dispose();
+      },
+    );
   });
 
   // -------------------------------------------------------------------------
   // 16.4 — tenant report screens.
   // -------------------------------------------------------------------------
   group('16.4 report screens', () {
-    testWidgets('the range selector offers Last 7 Days and switches the range', (
+    testWidgets(
+      'the range selector offers Last 7 Days and switches the range',
+      (tester) async {
+        final state = stateFor(ispAdminContext());
+        await tester.pumpWidget(
+          screenHost(state, const Scaffold(body: ReportRangeSelector())),
+        );
+        expect(find.text('Last 7 Days'), findsOneWidget);
+        expect(state.reportRange.preset, IspReportRangePreset.thisMonth);
+
+        await tester.tap(find.text('Last 7 Days'));
+        await tester.pump();
+        expect(state.reportRange.preset, IspReportRangePreset.last7Days);
+        expect(state.reportRange.label, 'Last 7 Days');
+        expect(
+          state.reportRange.end.difference(state.reportRange.start),
+          const Duration(days: 7),
+        );
+        await teardownState(tester, state);
+      },
+    );
+
+    testWidgets(
+      'collection screen shows cash/online, invoices and staff split',
+      (tester) async {
+        final session = FakeReportSession()
+          ..collection = _collection
+          ..billing = _billing
+          ..payment = _payment;
+        final state = stateWith(session);
+        await tester.pumpWidget(
+          screenHost(state, const CollectionReportScreen()),
+        );
+        await settle(tester);
+
+        // KPIs from the collection envelope.
+        expect(find.text('Total Collected'), findsOneWidget);
+        expect(find.text('৳ 1500'), findsWidgets);
+
+        // Cash vs online — derived from the methods breakdown only. ('Cash'
+        // is labeled in BOTH the channel split and the method breakdown.)
+        expect(find.text('Cash vs Online'), findsOneWidget);
+        expect(find.text('Cash'), findsWidgets);
+        expect(find.text('Online'), findsOneWidget);
+        expect(find.text('By Method'), findsOneWidget);
+        expect(find.text('Daily Trend'), findsOneWidget);
+
+        // Invoice summary of the same window (nested billing report).
+        expect(find.text('Invoices In Range'), findsOneWidget);
+        expect(find.text('Partial'), findsOneWidget);
+        expect(find.text('Unpaid'), findsOneWidget);
+
+        // Staff-wise collection from the payment report's server aggregate.
+        expect(find.text('By Staff'), findsOneWidget);
+        expect(find.text('Ops Admin'), findsOneWidget);
+        expect(find.text('Field Rider'), findsOneWidget);
+
+        expect(find.text('Payments (3)'), findsOneWidget);
+        expect(find.text('Customer A'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await teardownState(tester, state);
+      },
+    );
+
+    testWidgets('every chart bar carries a label + value tooltip', (
       tester,
     ) async {
-      final state = stateFor(ispAdminContext());
-      await tester.pumpWidget(
-        screenHost(
-          state,
-          const Scaffold(body: ReportRangeSelector()),
-        ),
-      );
-      expect(find.text('Last 7 Days'), findsOneWidget);
-      expect(state.reportRange.preset, IspReportRangePreset.thisMonth);
-
-      await tester.tap(find.text('Last 7 Days'));
-      await tester.pump();
-      expect(state.reportRange.preset, IspReportRangePreset.last7Days);
-      expect(state.reportRange.label, 'Last 7 Days');
-      expect(
-        state.reportRange.end.difference(state.reportRange.start),
-        const Duration(days: 7),
-      );
-      await teardownState(tester, state);
-    });
-
-    testWidgets('collection screen shows cash/online, invoices and staff split', (
-      tester,
-    ) async {
-      final session = FakeReportSession()
-        ..collection = _collection
-        ..billing = _billing
-        ..payment = _payment;
-      final state = stateWith(session);
-      await tester.pumpWidget(screenHost(state, const CollectionReportScreen()));
-      await settle(tester);
-
-      // KPIs from the collection envelope.
-      expect(find.text('Total Collected'), findsOneWidget);
-      expect(find.text('৳ 1500'), findsWidgets);
-
-      // Cash vs online — derived from the methods breakdown only. ('Cash'
-      // is labeled in BOTH the channel split and the method breakdown.)
-      expect(find.text('Cash vs Online'), findsOneWidget);
-      expect(find.text('Cash'), findsWidgets);
-      expect(find.text('Online'), findsOneWidget);
-      expect(find.text('By Method'), findsOneWidget);
-      expect(find.text('Daily Trend'), findsOneWidget);
-
-      // Invoice summary of the same window (nested billing report).
-      expect(find.text('Invoices In Range'), findsOneWidget);
-      expect(find.text('Partial'), findsOneWidget);
-      expect(find.text('Unpaid'), findsOneWidget);
-
-      // Staff-wise collection from the payment report's server aggregate.
-      expect(find.text('By Staff'), findsOneWidget);
-      expect(find.text('Ops Admin'), findsOneWidget);
-      expect(find.text('Field Rider'), findsOneWidget);
-
-      expect(find.text('Payments (3)'), findsOneWidget);
-      expect(find.text('Customer A'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await teardownState(tester, state);
-    });
-
-    testWidgets('every chart bar carries a label + value tooltip', (tester) async {
       final session = FakeReportSession()..collection = _collection;
       final state = stateWith(session);
-      await tester.pumpWidget(screenHost(state, const CollectionReportScreen()));
+      await tester.pumpWidget(
+        screenHost(state, const CollectionReportScreen()),
+      );
       await settle(tester);
 
       // 'Cash: ৳ 600' appears in the channel split AND the method
@@ -730,26 +756,29 @@ void main() {
       await teardownState(tester, state);
     });
 
-    testWidgets('switching the range issues exactly one fresh collection load', (
-      tester,
-    ) async {
-      final session = FakeReportSession()
-        ..collection = _collection
-        ..billing = _billing
-        ..payment = _payment;
-      final state = stateWith(session);
-      await tester.pumpWidget(screenHost(state, const CollectionReportScreen()));
-      await settle(tester);
-      expect(session.loads[IspReportKind.collection], 1);
+    testWidgets(
+      'switching the range issues exactly one fresh collection load',
+      (tester) async {
+        final session = FakeReportSession()
+          ..collection = _collection
+          ..billing = _billing
+          ..payment = _payment;
+        final state = stateWith(session);
+        await tester.pumpWidget(
+          screenHost(state, const CollectionReportScreen()),
+        );
+        await settle(tester);
+        expect(session.loads[IspReportKind.collection], 1);
 
-      await tester.tap(find.text('Last 7 Days'));
-      await settle(tester, 4);
-      expect(state.reportRange.preset, IspReportRangePreset.last7Days);
-      expect(session.loads[IspReportKind.collection], 2);
-      expect(session.ranges[IspReportKind.collection], state.reportRange);
-      expect(tester.takeException(), isNull);
-      await teardownState(tester, state);
-    });
+        await tester.tap(find.text('Last 7 Days'));
+        await settle(tester, 4);
+        expect(state.reportRange.preset, IspReportRangePreset.last7Days);
+        expect(session.loads[IspReportKind.collection], 2);
+        expect(session.ranges[IspReportKind.collection], state.reportRange);
+        expect(tester.takeException(), isNull);
+        await teardownState(tester, state);
+      },
+    );
 
     testWidgets('loading state shows the skeleton, then the real data', (
       tester,
@@ -758,7 +787,9 @@ void main() {
         ..collection = _collection
         ..gate = Completer<void>();
       final state = stateWith(session);
-      await tester.pumpWidget(screenHost(state, const CollectionReportScreen()));
+      await tester.pumpWidget(
+        screenHost(state, const CollectionReportScreen()),
+      );
       await settle(tester);
       expect(find.byType(LoadingCards), findsOneWidget);
       expect(find.text('Cash vs Online'), findsNothing);
@@ -776,7 +807,9 @@ void main() {
     ) async {
       final session = FakeReportSession(); // no fixture → ServiceUnavailable
       final state = stateWith(session);
-      await tester.pumpWidget(screenHost(state, const CollectionReportScreen()));
+      await tester.pumpWidget(
+        screenHost(state, const CollectionReportScreen()),
+      );
       await settle(tester);
       expect(
         find.text(
@@ -800,7 +833,9 @@ void main() {
     ) async {
       final session = FakeReportSession()..collection = _emptyCollection;
       final state = stateWith(session);
-      await tester.pumpWidget(screenHost(state, const CollectionReportScreen()));
+      await tester.pumpWidget(
+        screenHost(state, const CollectionReportScreen()),
+      );
       await settle(tester);
 
       expect(
@@ -821,17 +856,24 @@ void main() {
     testWidgets('employee without staff.view never sees staff breakdowns', (
       tester,
     ) async {
-      final session = FakeReportSession(
-        context: ispStaffContext(
-          permissions: const ['reports.view', 'billing.view', 'payments.view'],
-        ),
-      )
-        ..collection = _collection
-        ..billing = _billing
-        ..payment = _payment;
+      final session =
+          FakeReportSession(
+              context: ispStaffContext(
+                permissions: const [
+                  'reports.view',
+                  'billing.view',
+                  'payments.view',
+                ],
+              ),
+            )
+            ..collection = _collection
+            ..billing = _billing
+            ..payment = _payment;
       final state = stateWith(session);
 
-      await tester.pumpWidget(screenHost(state, const CollectionReportScreen()));
+      await tester.pumpWidget(
+        screenHost(state, const CollectionReportScreen()),
+      );
       await settle(tester);
       expect(find.text('Invoices In Range'), findsOneWidget);
       expect(find.text('By Staff'), findsNothing);
@@ -856,11 +898,7 @@ void main() {
     ) async {
       final session = FakeReportSession(
         context: ispStaffContext(
-          permissions: const [
-            'reports.view',
-            'payments.view',
-            'staff.view',
-          ],
+          permissions: const ['reports.view', 'payments.view', 'staff.view'],
         ),
       )..payment = _payment;
       final state = stateWith(session);
@@ -882,7 +920,9 @@ void main() {
         ..billing = _billing
         ..payment = _payment;
       final state = stateWith(session);
-      await tester.pumpWidget(screenHost(state, const CollectionReportScreen()));
+      await tester.pumpWidget(
+        screenHost(state, const CollectionReportScreen()),
+      );
       await settle(tester, 4);
       expect(find.text('Cash vs Online'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -946,24 +986,27 @@ void main() {
       await teardownState(tester, state);
     });
 
-    testWidgets('platform staff without reports.view is denied with zero calls', (
-      tester,
-    ) async {
-      final session = FakeReportSession(
-        context: superAdminStaffContext(permissions: const ['tenants.view']),
-      )..platform = platformFixture();
-      final state = stateWith(session);
-      await tester.pumpWidget(screenHost(state, const PlatformReportsScreen()));
-      await settle(tester);
+    testWidgets(
+      'platform staff without reports.view is denied with zero calls',
+      (tester) async {
+        final session = FakeReportSession(
+          context: superAdminStaffContext(permissions: const ['tenants.view']),
+        )..platform = platformFixture();
+        final state = stateWith(session);
+        await tester.pumpWidget(
+          screenHost(state, const PlatformReportsScreen()),
+        );
+        await settle(tester);
 
-      expect(
-        find.text('You do not have permission to view platform reports.'),
-        findsOneWidget,
-      );
-      expect(session.platformLoads, 0);
-      expect(find.text('Total ISP tenants'), findsNothing);
-      expect(tester.takeException(), isNull);
-      await teardownState(tester, state);
-    });
+        expect(
+          find.text('You do not have permission to view platform reports.'),
+          findsOneWidget,
+        );
+        expect(session.platformLoads, 0);
+        expect(find.text('Total ISP tenants'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await teardownState(tester, state);
+      },
+    );
   });
 }

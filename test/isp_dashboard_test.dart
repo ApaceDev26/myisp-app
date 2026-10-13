@@ -35,14 +35,11 @@ const dashboardTables = [
 Iterable<http.Request> tableReads(
   Harness h, {
   List<String> tables = dashboardTables,
-}) => h.requests.where(
-  (r) => tables.any((t) => r.url.path.endsWith('/$t')),
-);
+}) => h.requests.where((r) => tables.any((t) => r.url.path.endsWith('/$t')));
 
 /// Session stub serving constructed snapshots — no live credentials and no
 /// timers, so widget tests stay inside the fake-async zone safely.
-class FakeIspSession extends UnconnectedPortalService
-    implements TenantSession {
+class FakeIspSession extends UnconnectedPortalService implements TenantSession {
   FakeIspSession(this.loader, {UserContext? context})
     : _context =
           context ??
@@ -61,7 +58,9 @@ class FakeIspSession extends UnconnectedPortalService
   @override
   TenantConfig? get tenant => null;
   @override
-  Map<String, dynamic> get platformBranding => const {'app_name': 'Fixture ISP'};
+  Map<String, dynamic> get platformBranding => const {
+    'app_name': 'Fixture ISP',
+  };
   @override
   Map<String, bool> get features => const {};
   @override
@@ -120,8 +119,10 @@ IspDashboardSnapshot sampleSnapshot({
   ],
 );
 
-Widget host(AppState state) =>
-    AppScope(state: state, child: const MaterialApp(home: IspDashboardScreen()));
+Widget host(AppState state) => AppScope(
+  state: state,
+  child: const MaterialApp(home: IspDashboardScreen()),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -132,64 +133,69 @@ void main() {
   // permission and missing tenant are all denied — at the route guard and
   // at the data layer, before any backend query runs.
   // ---------------------------------------------------------------------
-  test('1. ISP Admin with a valid tenant loads a tenant-scoped dashboard', () async {
-    final now = DateTime.now();
-    final h = Harness()
-      ..role = 'isp_admin'
-      ..billRows = [
-        {
-          'id': 'b1',
-          'amount': 500,
-          'paid': 200,
-          'billing_month': DateTime(now.year, now.month, 1).toIso8601String(),
-          'due_date': now.add(const Duration(days: 40)).toIso8601String(),
-          'status': 'unpaid',
-        },
-      ]
-      ..paymentRows = [
-        {
-          'id': 'p1',
-          'amount': 200,
-          'method': 'cash',
-          'status': 'successful',
-          'created_at': DateTime.now().toUtc().toIso8601String(),
-        },
-      ];
-    await h.login();
-    final context = h.api.userContext!;
-    expect(RouteGuard.decideById(context, 'tenant.dashboard').allowed, isTrue);
+  test(
+    '1. ISP Admin with a valid tenant loads a tenant-scoped dashboard',
+    () async {
+      final now = DateTime.now();
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..billRows = [
+          {
+            'id': 'b1',
+            'amount': 500,
+            'paid': 200,
+            'billing_month': DateTime(now.year, now.month, 1).toIso8601String(),
+            'due_date': now.add(const Duration(days: 40)).toIso8601String(),
+            'status': 'unpaid',
+          },
+        ]
+        ..paymentRows = [
+          {
+            'id': 'p1',
+            'amount': 200,
+            'method': 'cash',
+            'status': 'successful',
+            'created_at': DateTime.now().toUtc().toIso8601String(),
+          },
+        ];
+      await h.login();
+      final context = h.api.userContext!;
+      expect(
+        RouteGuard.decideById(context, 'tenant.dashboard').allowed,
+        isTrue,
+      );
 
-    final snapshot = await h.api.loadIspDashboard();
-    expect(snapshot.totalCustomers, 1);
-    expect(snapshot.activeCustomers, 1);
-    expect(snapshot.suspendedCustomers, 0);
-    expect(snapshot.billedThisMonth, 500);
-    expect(snapshot.collectedThisMonth, 200);
-    expect(snapshot.outstandingDue, 300);
-    expect(snapshot.overdueAmount, 0);
-    expect(snapshot.collectionRate, 40.0);
-    expect(snapshot.activePackages, 0);
-    expect(snapshot.openTickets, 0);
-    expect(snapshot.pendingServiceRequests, 0);
-    expect(snapshot.recentCustomers, hasLength(1));
-    expect(snapshot.recentPayments, hasLength(1));
-    expect(snapshot.hasData, isTrue);
+      final snapshot = await h.api.loadIspDashboard();
+      expect(snapshot.totalCustomers, 1);
+      expect(snapshot.activeCustomers, 1);
+      expect(snapshot.suspendedCustomers, 0);
+      expect(snapshot.billedThisMonth, 500);
+      expect(snapshot.collectedThisMonth, 200);
+      expect(snapshot.outstandingDue, 300);
+      expect(snapshot.overdueAmount, 0);
+      expect(snapshot.collectionRate, 40.0);
+      expect(snapshot.activePackages, 0);
+      expect(snapshot.openTickets, 0);
+      expect(snapshot.pendingServiceRequests, 0);
+      expect(snapshot.recentCustomers, hasLength(1));
+      expect(snapshot.recentPayments, hasLength(1));
+      expect(snapshot.hasData, isTrue);
 
-    // Every dashboard read is pinned to the signed-in tenant — no other
-    // tenant id ever appears in a query string.
-    final tenantParams = [
-      for (final r in h.requests) r.url.queryParameters['tenant_id'],
-    ].whereType<String>();
-    expect(tenantParams, isNotEmpty);
-    expect(tenantParams.toSet(), {'eq.$tenantId'});
-    await h.client.dispose();
-  });
+      // Every dashboard read is pinned to the signed-in tenant — no other
+      // tenant id ever appears in a query string.
+      final tenantParams = [
+        for (final r in h.requests) r.url.queryParameters['tenant_id'],
+      ].whereType<String>();
+      expect(tenantParams, isNotEmpty);
+      expect(tenantParams.toSet(), {'eq.$tenantId'});
+      await h.client.dispose();
+    },
+  );
 
   test('2. ISP Employee with the dashboard permission can load it', () async {
-    final h =
-        Harness()
-          ..role = 'isp_employee'
-          ..permissions = const ['dashboard.view', 'customers.view'];
+    final h = Harness()
+      ..role = 'isp_employee'
+      ..permissions = const ['dashboard.view', 'customers.view'];
     await h.login();
     final context = h.api.userContext!;
     expect(context.can('dashboard.view'), isTrue);
@@ -254,10 +260,9 @@ void main() {
       AccessDenial.missingTenant,
     );
     // Service level: admission never establishes such a session at all.
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..omitTenant = true;
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..omitTenant = true;
     await h.api.discover('ISPA');
     await expectLater(
       h.api.authenticate('customer@example.test', 'password'),
@@ -274,17 +279,13 @@ void main() {
       RouteGuard.decideById(superAdmin, 'tenant.dashboard').denial,
       AccessDenial.missingRole,
     );
-    expect(
-      [
-        for (final item in RoleNavigationConfig.allowedFor(superAdmin)) item.id,
-      ],
-      isNot(contains('tenant.dashboard')),
-    );
+    expect([
+      for (final item in RoleNavigationConfig.allowedFor(superAdmin)) item.id,
+    ], isNot(contains('tenant.dashboard')));
     // The service refuses platform-level sessions before any query as well.
-    final h =
-        Harness()
-          ..role = 'super_admin'
-          ..omitTenant = true;
+    final h = Harness()
+      ..role = 'super_admin'
+      ..omitTenant = true;
     await h.login(); // admitted without a tenant by the admission policy
     expect(h.api.userContext!.hasTenant, isFalse);
     final before = h.requests.length;
@@ -398,67 +399,68 @@ void main() {
   // Aggregation correctness: partial rows, financial math, list caps and
   // feature flags (spec 8, 9, 10, 11, 12, 13).
   // ---------------------------------------------------------------------
-  test('8. empty and partial backend rows never crash the aggregation', () async {
-    final now = DateTime.now();
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            {
-              'id': 'c1',
-              'name': 'Active One',
-              'status': 'active',
-              'created_at': now.toUtc().toIso8601String(),
-            },
-            {
-              'id': 'c2',
-              'name': 'Null Status',
-              'status': null,
-              'created_at': 'not-a-date',
-            },
-            {'id': 'c3', 'name': 'Weird Status', 'status': 'weird_status'},
-            {'name': 'No Id Row', 'status': 'suspended'},
-          ]
-          ..billRows = [
-            {
-              'amount': 'not-a-number',
-              'paid': null,
-              'billing_month': 'bad-date',
-              'due_date': null,
-              'status': 'mystery',
-            },
-          ]
-          ..paymentRows = [
-            {'amount': 'oops', 'created_at': 'bad-date', 'status': null},
-          ];
-    await h.login();
-    final snapshot = await h.api.loadIspDashboard();
-    expect(snapshot.totalCustomers, 4);
-    expect(snapshot.activeCustomers, 1); // unknown/null never count as active
-    expect(snapshot.suspendedCustomers, 1);
-    expect(snapshot.inactiveCustomers, 0);
-    expect(snapshot.outstandingDue, 0);
-    expect(snapshot.billedThisMonth, 0);
-    expect(snapshot.collectionRate, isNull);
-    expect(snapshot.recentCustomers, hasLength(4));
-    final nullDateRow = snapshot.recentCustomers!.firstWhere(
-      (c) => c.id == 'c2',
-    );
-    expect(nullDateRow.joined, isNull); // preserved, never fabricated
-    expect(snapshot.recentPayments!.single.date, isNull);
-    await h.client.dispose();
-  });
+  test(
+    '8. empty and partial backend rows never crash the aggregation',
+    () async {
+      final now = DateTime.now();
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..customerRows = [
+          {
+            'id': 'c1',
+            'name': 'Active One',
+            'status': 'active',
+            'created_at': now.toUtc().toIso8601String(),
+          },
+          {
+            'id': 'c2',
+            'name': 'Null Status',
+            'status': null,
+            'created_at': 'not-a-date',
+          },
+          {'id': 'c3', 'name': 'Weird Status', 'status': 'weird_status'},
+          {'name': 'No Id Row', 'status': 'suspended'},
+        ]
+        ..billRows = [
+          {
+            'amount': 'not-a-number',
+            'paid': null,
+            'billing_month': 'bad-date',
+            'due_date': null,
+            'status': 'mystery',
+          },
+        ]
+        ..paymentRows = [
+          {'amount': 'oops', 'created_at': 'bad-date', 'status': null},
+        ];
+      await h.login();
+      final snapshot = await h.api.loadIspDashboard();
+      expect(snapshot.totalCustomers, 4);
+      expect(snapshot.activeCustomers, 1); // unknown/null never count as active
+      expect(snapshot.suspendedCustomers, 1);
+      expect(snapshot.inactiveCustomers, 0);
+      expect(snapshot.outstandingDue, 0);
+      expect(snapshot.billedThisMonth, 0);
+      expect(snapshot.collectionRate, isNull);
+      expect(snapshot.recentCustomers, hasLength(4));
+      final nullDateRow = snapshot.recentCustomers!.firstWhere(
+        (c) => c.id == 'c2',
+      );
+      expect(nullDateRow.joined, isNull); // preserved, never fabricated
+      expect(snapshot.recentPayments!.single.date, isNull);
+      await h.client.dispose();
+    },
+  );
 
   test('8b. an empty tenant renders safe zeros, not a crash', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = []
-          ..billRows = []
-          ..paymentRows = []
-          ..packageRows = []
-          ..ticketRows = []
-          ..serviceRequestRows = [];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = []
+      ..billRows = []
+      ..paymentRows = []
+      ..packageRows = []
+      ..ticketRows = []
+      ..serviceRequestRows = [];
     await h.login();
     final snapshot = await h.api.loadIspDashboard();
     expect(snapshot.totalCustomers, 0);
@@ -504,11 +506,10 @@ void main() {
       isNull,
     );
     // Service level: an empty billing period yields a null rate, no crash.
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = []
-          ..paymentRows = [];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..billRows = []
+      ..paymentRows = [];
     await h.login();
     final snapshot = await h.api.loadIspDashboard();
     expect(snapshot.billedThisMonth, 0);
@@ -518,32 +519,27 @@ void main() {
 
   test('11. partial payments are never double-counted', () async {
     final now = DateTime.now();
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = [
-            {
-              'id': 'b1',
-              'amount': 100,
-              'paid': 40,
-              'billing_month': DateTime(
-                now.year,
-                now.month,
-                1,
-              ).toIso8601String(),
-              'due_date': now.add(const Duration(days: 40)).toIso8601String(),
-              'status': 'partial',
-            },
-          ]
-          ..paymentRows = [
-            {
-              'id': 'p1',
-              'amount': 40,
-              'method': 'bkash',
-              'status': 'successful',
-              'created_at': DateTime.now().toUtc().toIso8601String(),
-            },
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..billRows = [
+        {
+          'id': 'b1',
+          'amount': 100,
+          'paid': 40,
+          'billing_month': DateTime(now.year, now.month, 1).toIso8601String(),
+          'due_date': now.add(const Duration(days: 40)).toIso8601String(),
+          'status': 'partial',
+        },
+      ]
+      ..paymentRows = [
+        {
+          'id': 'p1',
+          'amount': 40,
+          'method': 'bkash',
+          'status': 'successful',
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+        },
+      ];
     await h.login();
     final snapshot = await h.api.loadIspDashboard();
     expect(snapshot.billedThisMonth, 100);
@@ -557,34 +553,33 @@ void main() {
   });
 
   test('12. recent customer and payment lists are capped at five', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            for (var i = 0; i < 8; i++)
-              {
-                'id': 'cust-$i',
-                'name': 'Customer $i',
-                'status': 'active',
-                'created_at': DateTime.now()
-                    .toUtc()
-                    .subtract(Duration(seconds: i))
-                    .toIso8601String(),
-              },
-          ]
-          ..paymentRows = [
-            for (var i = 0; i < 8; i++)
-              {
-                'id': 'pay-$i',
-                'amount': 10,
-                'method': 'cash',
-                'status': 'successful',
-                'created_at': DateTime.now()
-                    .toUtc()
-                    .subtract(Duration(seconds: i))
-                    .toIso8601String(),
-              },
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        for (var i = 0; i < 8; i++)
+          {
+            'id': 'cust-$i',
+            'name': 'Customer $i',
+            'status': 'active',
+            'created_at': DateTime.now()
+                .toUtc()
+                .subtract(Duration(seconds: i))
+                .toIso8601String(),
+          },
+      ]
+      ..paymentRows = [
+        for (var i = 0; i < 8; i++)
+          {
+            'id': 'pay-$i',
+            'amount': 10,
+            'method': 'cash',
+            'status': 'successful',
+            'created_at': DateTime.now()
+                .toUtc()
+                .subtract(Duration(seconds: i))
+                .toIso8601String(),
+          },
+      ];
     await h.login();
     final snapshot = await h.api.loadIspDashboard();
     expect(snapshot.totalCustomers, 8); // counts still cover every row
@@ -611,11 +606,7 @@ void main() {
     expect(
       tableReads(
         h,
-        tables: const [
-          'support_tickets',
-          'service_requests',
-          'payments',
-        ],
+        tables: const ['support_tickets', 'service_requests', 'payments'],
       ),
       isEmpty,
     );

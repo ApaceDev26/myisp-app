@@ -98,9 +98,7 @@ class _IspBillingScreenState extends State<IspBillingScreen> {
   );
 
   bool get _hasSearchOrFilter =>
-      _search.isNotEmpty ||
-      _filter != IspInvoiceFilter.all ||
-      _customerActive;
+      _search.isNotEmpty || _filter != IspInvoiceFilter.all || _customerActive;
 
   /// Applies a first-page result to the visible list once it resolves. The
   /// wrapped future is what [FutureBuilder] watches, so refresh, retry and
@@ -349,7 +347,12 @@ class _IspBillingScreenState extends State<IspBillingScreen> {
               runSpacing: 8,
               children: [
                 _metric(context, 'Billed', summary.billed, AppColors.navy),
-                _metric(context, 'Collected', summary.collected, AppColors.green),
+                _metric(
+                  context,
+                  'Collected',
+                  summary.collected,
+                  AppColors.green,
+                ),
                 _metric(
                   context,
                   'Outstanding',
@@ -442,7 +445,7 @@ class _IspBillingScreenState extends State<IspBillingScreen> {
                 message: _hasSearchOrFilter
                     ? 'No invoices match your search.'
                     : 'No invoices yet. They appear here as soon as your ISP '
-                        'issues them.',
+                          'issues them.',
                 onRetry: _reload,
                 empty: true,
               ),
@@ -563,7 +566,10 @@ class _IspBillingScreenState extends State<IspBillingScreen> {
                     meta,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               ),
@@ -602,6 +608,5 @@ class _IspBillingScreenState extends State<IspBillingScreen> {
     );
   }
 
-  String _shortId(String id) =>
-      id.length > 12 ? '${id.substring(0, 12)}…' : id;
+  String _shortId(String id) => id.length > 12 ? '${id.substring(0, 12)}…' : id;
 }

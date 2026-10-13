@@ -236,7 +236,8 @@ class SupabasePortalService extends UnconnectedPortalService
       tenantReference: membership['tenant_reference']?.toString() ?? selected,
       rawPermissions: membership['permissions'] ?? confirmed['permissions'],
       staffId:
-          membership['staff_id']?.toString() ?? confirmed['staff_id']?.toString(),
+          membership['staff_id']?.toString() ??
+          confirmed['staff_id']?.toString(),
       customerId: customerId,
       accountStatus: accountStatus,
       features: enabled,
@@ -436,12 +437,15 @@ class SupabasePortalService extends UnconnectedPortalService
     'canceled',
     'void',
   };
+
   /// Payments that never reached the ISP: excluded from "collected".
   /// Single source: the payments module's centralized status rules, so the
   /// dashboard KPI and the payments list can never classify a row twice.
   static const Set<String> _failedPaymentStatuses = IspPaymentStatus.failed;
+
   /// Terminal support states; any other/unknown status counts as open.
   static const Set<String> _closedTicketStatuses = {'resolved', 'closed'};
+
   /// Terminal service-request states; any other/unknown status is pending.
   static const Set<String> _terminalServiceRequestStatuses = {
     'completed',
@@ -498,11 +502,7 @@ class SupabasePortalService extends UnconnectedPortalService
     final customerNames = <String, String>{};
     if (customersOn) {
       final rows = await _dashboardRows('customers');
-      var total = 0,
-          active = 0,
-          suspended = 0,
-          inactive = 0,
-          fresh = 0;
+      var total = 0, active = 0, suspended = 0, inactive = 0, fresh = 0;
       final recent = <IspRecentCustomer>[];
       for (final row in rows) {
         total++;
@@ -690,7 +690,8 @@ class SupabasePortalService extends UnconnectedPortalService
     if (value.length != 36) return false;
     for (var i = 0; i < 36; i++) {
       final code = value.codeUnitAt(i);
-      final hex = (code >= 48 && code <= 57) ||
+      final hex =
+          (code >= 48 && code <= 57) ||
           (code >= 97 && code <= 102) ||
           (code >= 65 && code <= 70);
       if (i == 8 || i == 13 || i == 18 || i == 23) {
@@ -762,7 +763,7 @@ class SupabasePortalService extends UnconnectedPortalService
     if (term.isNotEmpty) {
       request = request.or(
         'name.ilike.%$term%,phone.ilike.%$term%,'
-            'email.ilike.%$term%,id.ilike.%$term%',
+        'email.ilike.%$term%,id.ilike.%$term%',
       );
     }
     final status = query.status?.trim().toLowerCase() ?? '';
@@ -837,9 +838,7 @@ class SupabasePortalService extends UnconnectedPortalService
       ],
       total: count,
       offset: offset,
-      hasMore: count >= 0
-          ? offset + rows.length < count
-          : rows.length == limit,
+      hasMore: count >= 0 ? offset + rows.length < count : rows.length == limit,
       packages: plans,
     );
   }
@@ -1750,7 +1749,8 @@ class SupabasePortalService extends UnconnectedPortalService
             customerName: names[text(row, 'customer_id')],
             customerPhone: phones[text(row, 'customer_id')],
             customerStatus: statuses[text(row, 'customer_id')],
-            packageName: packageNames[packageOfCustomer[text(row, 'customer_id')]],
+            packageName:
+                packageNames[packageOfCustomer[text(row, 'customer_id')]],
           ),
       ],
       offset: offset,
@@ -1788,7 +1788,9 @@ class SupabasePortalService extends UnconnectedPortalService
   /// collection, so [RecordPaymentState.partialFailure] (and the old
   /// client-side compensation) can no longer occur.
   @override
-  Future<RecordPaymentResult> recordPayment(RecordPaymentRequest request) async {
+  Future<RecordPaymentResult> recordPayment(
+    RecordPaymentRequest request,
+  ) async {
     try {
       return await _recordPayment(request.sanitized());
     } on _RecordPaymentAbort catch (abort) {
@@ -1915,7 +1917,9 @@ class SupabasePortalService extends UnconnectedPortalService
       );
     }
 
-    final envelope = response is Map ? Map<String, dynamic>.from(response) : null;
+    final envelope = response is Map
+        ? Map<String, dynamic>.from(response)
+        : null;
     if (envelope == null) {
       _abort(
         const RecordPaymentResult(
@@ -1975,18 +1979,20 @@ class SupabasePortalService extends UnconnectedPortalService
 
     return switch (code) {
       'applied' => outcome(RecordPaymentState.success, replayed: replay),
-      'idempotent_replay' =>
-        outcome(RecordPaymentState.success, replayed: true),
+      'idempotent_replay' => outcome(
+        RecordPaymentState.success,
+        replayed: true,
+      ),
       'validation_failed' => outcome(RecordPaymentState.validationFailed),
       'invoice_not_found' => outcome(RecordPaymentState.invoiceNotFound),
       'already_settled' => outcome(RecordPaymentState.alreadySettled),
       'amount_exceeds_due' => outcome(RecordPaymentState.amountExceedsDue),
-      'duplicate_reference' || 'idempotency_conflict' =>
-        outcome(RecordPaymentState.duplicate),
+      'duplicate_reference' ||
+      'idempotency_conflict' => outcome(RecordPaymentState.duplicate),
       // Plan gates the server refused BEFORE (or instead of) any write: a
       // retry cannot succeed until the ISP's plan/subscription changes.
-      'feature_disabled' || 'restricted' =>
-        outcome(RecordPaymentState.featureDisabled),
+      'feature_disabled' ||
+      'restricted' => outcome(RecordPaymentState.featureDisabled),
       'backend_error' => outcome(RecordPaymentState.backendError),
       _ => outcome(
         envelope['ok'] == true
@@ -2383,11 +2389,7 @@ class SupabasePortalService extends UnconnectedPortalService
       throw const PortalFailure('Session changed. Please retry.');
     }
     return rows.map(_plan).toList()
-      ..sort(
-        (a, b) => a.name
-            .toLowerCase()
-            .compareTo(b.name.toLowerCase()),
-      );
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
   // --- Phase 15: tenant staff & permissions (list / add / edit / status).
@@ -2814,14 +2816,13 @@ class SupabasePortalService extends UnconnectedPortalService
   @override
   Future<IspCollectionReport> loadIspCollectionReport(
     IspReportRange range,
-  ) async =>
-      IspCollectionReport.fromEnvelope(
-        await _reportEnvelope('tenant_collection_report', {
-          'p_from': range.fromUtcIso,
-          'p_to': range.toUtcIso,
-          'p_offset_minutes': range.offsetMinutes,
-        }),
-      );
+  ) async => IspCollectionReport.fromEnvelope(
+    await _reportEnvelope('tenant_collection_report', {
+      'p_from': range.fromUtcIso,
+      'p_to': range.toUtcIso,
+      'p_offset_minutes': range.offsetMinutes,
+    }),
+  );
 
   @override
   Future<IspDueReport> loadIspDueReport({String filter = 'all'}) async {
@@ -2838,9 +2839,7 @@ class SupabasePortalService extends UnconnectedPortalService
   }
 
   @override
-  Future<IspCustomerReport> loadIspCustomerReport(
-    IspReportRange range,
-  ) async =>
+  Future<IspCustomerReport> loadIspCustomerReport(IspReportRange range) async =>
       IspCustomerReport.fromEnvelope(
         await _reportEnvelope('tenant_customer_report', {
           'p_from': range.fromUtcIso,
@@ -2850,9 +2849,7 @@ class SupabasePortalService extends UnconnectedPortalService
       );
 
   @override
-  Future<IspBillingReport> loadIspBillingReport(
-    IspReportRange range,
-  ) async =>
+  Future<IspBillingReport> loadIspBillingReport(IspReportRange range) async =>
       // Invoices are anchored by billing_month, so this report takes LOCAL
       // calendar dates (inclusive both ends) instead of instants.
       IspBillingReport.fromEnvelope(
@@ -2864,9 +2861,7 @@ class SupabasePortalService extends UnconnectedPortalService
       );
 
   @override
-  Future<IspPaymentReport> loadIspPaymentReport(
-    IspReportRange range,
-  ) async =>
+  Future<IspPaymentReport> loadIspPaymentReport(IspReportRange range) async =>
       IspPaymentReport.fromEnvelope(
         await _reportEnvelope('tenant_payment_report', {
           'p_from': range.fromUtcIso,
@@ -2882,9 +2877,7 @@ class SupabasePortalService extends UnconnectedPortalService
       );
 
   @override
-  Future<IspActivityReport> loadIspActivityReport(
-    IspReportRange range,
-  ) async =>
+  Future<IspActivityReport> loadIspActivityReport(IspReportRange range) async =>
       IspActivityReport.fromEnvelope(
         await _reportEnvelope('tenant_activity_report', {
           'p_from': range.fromUtcIso,
@@ -3048,23 +3041,18 @@ class SupabasePortalService extends UnconnectedPortalService
     final limit = query.limit <= 0 ? IspExpenseQuery.pageSize : query.limit;
     final categoryId = query.categoryId?.trim() ?? '';
     final term = query.search.trim();
-    final envelope = await _expenseEnvelope(
-      'tenant_expense_list',
-      {
-        'p_from': query.from?.toUtc().toIso8601String(),
-        'p_to': query.to?.toUtc().toIso8601String(),
-        'p_category_id': categoryId.isEmpty ? null : categoryId,
-        'p_method': query.method?.trim(),
-        'p_status': query.status.rpcValue,
-        'p_search': term.isEmpty ? null : term,
-        'p_limit': limit,
-        'p_offset': offset,
-      },
-      permission: ExpenseAccess.viewPermission,
-    );
+    final envelope = await _expenseEnvelope('tenant_expense_list', {
+      'p_from': query.from?.toUtc().toIso8601String(),
+      'p_to': query.to?.toUtc().toIso8601String(),
+      'p_category_id': categoryId.isEmpty ? null : categoryId,
+      'p_method': query.method?.trim(),
+      'p_status': query.status.rpcValue,
+      'p_search': term.isEmpty ? null : term,
+      'p_limit': limit,
+      'p_offset': offset,
+    }, permission: ExpenseAccess.viewPermission);
     final rows = [
-      for (final row in _expenseRows(envelope['rows']))
-        IspExpense.fromRow(row),
+      for (final row in _expenseRows(envelope['rows'])) IspExpense.fromRow(row),
     ];
     // Exact count for the active filters; -1 when the backend did not
     // supply one, so the UI falls back to the loaded row count instead of
@@ -3085,11 +3073,9 @@ class SupabasePortalService extends UnconnectedPortalService
   Future<List<IspExpenseCategory>> loadIspExpenseCategories({
     bool includeArchived = false,
   }) async {
-    final envelope = await _expenseEnvelope(
-      'tenant_expense_categories',
-      {'p_include_archived': includeArchived},
-      permission: ExpenseAccess.viewPermission,
-    );
+    final envelope = await _expenseEnvelope('tenant_expense_categories', {
+      'p_include_archived': includeArchived,
+    }, permission: ExpenseAccess.viewPermission);
     return [
       for (final row in _expenseRows(envelope['categories']))
         IspExpenseCategory.fromRow(row),
@@ -3099,15 +3085,11 @@ class SupabasePortalService extends UnconnectedPortalService
   @override
   Future<IspExpenseReport> loadIspExpenseReport(IspReportRange range) async =>
       IspExpenseReport.fromEnvelope(
-        await _expenseEnvelope(
-          'tenant_expense_report',
-          {
-            'p_from': range.fromUtcIso,
-            'p_to': range.toUtcIso,
-            'p_offset_minutes': range.offsetMinutes,
-          },
-          permission: ExpenseAccess.viewPermission,
-        ),
+        await _expenseEnvelope('tenant_expense_report', {
+          'p_from': range.fromUtcIso,
+          'p_to': range.toUtcIso,
+          'p_offset_minutes': range.offsetMinutes,
+        }, permission: ExpenseAccess.viewPermission),
       );
 
   @override
@@ -3157,11 +3139,9 @@ class SupabasePortalService extends UnconnectedPortalService
       );
     }
     try {
-      final envelope = await _expenseEnvelope(
-        'tenant_expense_void',
-        {'p_id': id},
-        permission: ExpenseAccess.editPermission,
-      );
+      final envelope = await _expenseEnvelope('tenant_expense_void', {
+        'p_id': id,
+      }, permission: ExpenseAccess.editPermission);
       return ExpenseMutationResult.fromEnvelope(envelope);
     } catch (error) {
       return _expenseFailure(

@@ -434,8 +434,10 @@ class ExpenseMutationResult {
     final code = envelope['code']?.toString() ?? '';
     final state = ok
         ? switch (code) {
-            'created' || 'updated' || 'voided' || 'already_void' =>
-              ExpenseMutationState.success,
+            'created' ||
+            'updated' ||
+            'voided' ||
+            'already_void' => ExpenseMutationState.success,
             _ => ExpenseMutationState.backendError,
           }
         : switch (code) {
@@ -464,27 +466,26 @@ class ExpenseMutationResult {
 
   /// Honest copy for an envelope that arrived without a message: never a
   /// fabricated detail, only the generic statement of the mapped state.
-  static String _fallbackMessage(ExpenseMutationState state) =>
-      switch (state) {
-        ExpenseMutationState.success => 'Saved.',
-        ExpenseMutationState.validationFailed =>
-          'The request is invalid. Please review the form.',
-        ExpenseMutationState.unauthorized =>
-          'You do not have permission to manage expenses.',
-        ExpenseMutationState.notFound =>
-          'Expense not found or no longer available.',
-        ExpenseMutationState.categoryNotFound =>
-          'Category not found or no longer available.',
-        ExpenseMutationState.alreadyVoid =>
-          'This expense is void and can no longer be edited.',
-        ExpenseMutationState.duplicateName =>
-          'A category with this name already exists.',
-        ExpenseMutationState.restricted =>
-            'Subscription restricted: operational writes are disabled. '
-            'Contact platform support.',
-        ExpenseMutationState.backendError =>
-          'The change could not be saved. Please try again.',
-      };
+  static String _fallbackMessage(ExpenseMutationState state) => switch (state) {
+    ExpenseMutationState.success => 'Saved.',
+    ExpenseMutationState.validationFailed =>
+      'The request is invalid. Please review the form.',
+    ExpenseMutationState.unauthorized =>
+      'You do not have permission to manage expenses.',
+    ExpenseMutationState.notFound =>
+      'Expense not found or no longer available.',
+    ExpenseMutationState.categoryNotFound =>
+      'Category not found or no longer available.',
+    ExpenseMutationState.alreadyVoid =>
+      'This expense is void and can no longer be edited.',
+    ExpenseMutationState.duplicateName =>
+      'A category with this name already exists.',
+    ExpenseMutationState.restricted =>
+      'Subscription restricted: operational writes are disabled. '
+          'Contact platform support.',
+    ExpenseMutationState.backendError =>
+      'The change could not be saved. Please try again.',
+  };
 }
 
 // ---------------------------------------------------------------------------

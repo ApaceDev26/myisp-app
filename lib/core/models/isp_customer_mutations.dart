@@ -71,7 +71,8 @@ abstract final class CustomerMutationRules {
       ? 'Area must be at most $areaMaxLength characters.'
       : null;
 
-  static String? notesError(String value) => value.trim().length > notesMaxLength
+  static String? notesError(String value) =>
+      value.trim().length > notesMaxLength
       ? 'Notes must be at most $notesMaxLength characters.'
       : null;
 
@@ -118,10 +119,8 @@ abstract final class CustomerMutationRules {
 
   /// One of the six backend service statuses — the ONLY values
   /// `set_customer_service_status` accepts.
-  static bool isServiceStatus(String raw) =>
-      IspCustomerStatus.serviceStatuses.contains(
-        IspCustomerStatus.normalize(raw),
-      );
+  static bool isServiceStatus(String raw) => IspCustomerStatus.serviceStatuses
+      .contains(IspCustomerStatus.normalize(raw));
 }
 
 /// One customer create/edit payload.
@@ -204,7 +203,8 @@ class CustomerMutationDraft {
   /// saves a round-trip, it is not the security boundary.
   String? validate() {
     final normalized = sanitized();
-    final fieldError = CustomerMutationRules.nameError(normalized.name) ??
+    final fieldError =
+        CustomerMutationRules.nameError(normalized.name) ??
         CustomerMutationRules.phoneError(normalized.phone) ??
         CustomerMutationRules.emailError(normalized.email ?? '') ??
         CustomerMutationRules.addressError(normalized.address ?? '') ??
@@ -304,15 +304,11 @@ abstract final class CustomerMutationAccess {
   static const String editPermission = 'customers.edit';
   static const String statusPermission = 'customers.status';
 
-  static bool canCreate(UserContext? context) => _allows(
-    context,
-    createPermission,
-  );
+  static bool canCreate(UserContext? context) =>
+      _allows(context, createPermission);
   static bool canEdit(UserContext? context) => _allows(context, editPermission);
-  static bool canChangeStatus(UserContext? context) => _allows(
-    context,
-    statusPermission,
-  );
+  static bool canChangeStatus(UserContext? context) =>
+      _allows(context, statusPermission);
 
   static bool _allows(UserContext? context, String permission) {
     if (context == null || !context.isResolved) return false;

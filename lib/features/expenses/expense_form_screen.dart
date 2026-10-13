@@ -267,20 +267,14 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 const SizedBox(height: 10),
                 Text(
                   result.message,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.navy,
-                  ),
+                  style: const TextStyle(fontSize: 13, color: AppColors.navy),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 14),
           if (!success) ...[
-            PrimaryButton(
-              'Try again',
-              onPressed: _submitting ? null : _retry,
-            ),
+            PrimaryButton('Try again', onPressed: _submitting ? null : _retry),
             const SizedBox(height: 10),
           ],
           PrimaryButton('Done', onPressed: () => Navigator.of(context).pop()),
@@ -316,7 +310,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
             TextFormField(
               controller: _amountController,
               enabled: !_submitting && !_frozen,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 labelText: 'Amount',
                 prefixText: '৳ ',
@@ -451,10 +447,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 ),
                 child: Text(
                   _error!,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.red,
-                  ),
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.red),
                 ),
               ),
             ],
@@ -472,9 +465,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                   onPressed: _submitting ? null : _void,
                   icon: const Icon(Icons.block_outlined, size: 18),
                   label: const Text('Void expense'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.red,
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.red),
                 ),
               ],
             ],

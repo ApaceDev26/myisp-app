@@ -42,8 +42,7 @@ class FakeBillingSession extends UnconnectedPortalService
              tenantId: 'tenant-1',
            );
 
-  final Future<IspInvoicePage> Function(IspInvoiceQuery query)?
-  invoicesLoader;
+  final Future<IspInvoicePage> Function(IspInvoiceQuery query)? invoicesLoader;
   final Future<IspInvoiceDetail> Function(String invoiceId)? detailLoader;
   final Future<IspCustomerDetail> Function(String customerId)?
   customerDetailLoader;
@@ -57,7 +56,9 @@ class FakeBillingSession extends UnconnectedPortalService
   @override
   TenantConfig? get tenant => null;
   @override
-  Map<String, dynamic> get platformBranding => const {'app_name': 'Fixture ISP'};
+  Map<String, dynamic> get platformBranding => const {
+    'app_name': 'Fixture ISP',
+  };
   @override
   Map<String, bool> get features => const {};
   @override
@@ -209,17 +210,22 @@ void main() {
   // Access & security (spec items 1–6).
   // ---------------------------------------------------------------------
   test('1. ISP Admin with a valid tenant can load the invoice list', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Alice Rahman', phone: '01711'),
-            customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
-          ]
-          ..billRows = [
-            billRow('b1', customerId: 'c1', amount: 500, paid: 200, status: 'partial'),
-            billRow('b2', customerId: 'c2', amount: 300, paid: 300, status: 'paid'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c1', name: 'Alice Rahman', phone: '01711'),
+        customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
+      ]
+      ..billRows = [
+        billRow(
+          'b1',
+          customerId: 'c1',
+          amount: 500,
+          paid: 200,
+          status: 'partial',
+        ),
+        billRow('b2', customerId: 'c2', amount: 300, paid: 300, status: 'paid'),
+      ];
     await h.login();
     expect(
       RouteGuard.decideById(h.api.userContext, 'tenant.billing').allowed,
@@ -248,10 +254,9 @@ void main() {
   });
 
   test('2. ISP Employee with billing.view can load the list', () async {
-    final h =
-        Harness()
-          ..role = 'isp_employee'
-          ..permissions = const ['billing.view'];
+    final h = Harness()
+      ..role = 'isp_employee'
+      ..permissions = const ['billing.view'];
     await h.login();
     final context = h.api.userContext!;
     expect(context.can('billing.view'), isTrue);
@@ -315,10 +320,9 @@ void main() {
   });
 
   test('5. Missing tenant fails closed with zero invoice requests', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..omitTenant = true;
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..omitTenant = true;
     await h.api.discover('ISPA');
     await expectLater(
       h.api.authenticate('customer@example.test', 'password'),
@@ -329,66 +333,69 @@ void main() {
     await h.client.dispose();
   });
 
-  test('6. List, detail and supporting queries are pinned to the tenant', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Alice Rahman', packageId: 'pkg-1'),
-            customerRow('c2', name: 'Sabbir Ahmed'),
-          ]
-          ..billRows = [
-            billRow('b1', customerId: 'c1'),
-            billRow('b2', customerId: 'c2'),
-          ];
-    await h.login();
-    await h.api.loadIspInvoices(const IspInvoiceQuery());
-    await h.api.loadIspInvoiceDetail('b1');
+  test(
+    '6. List, detail and supporting queries are pinned to the tenant',
+    () async {
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..customerRows = [
+          customerRow('c1', name: 'Alice Rahman', packageId: 'pkg-1'),
+          customerRow('c2', name: 'Sabbir Ahmed'),
+        ]
+        ..billRows = [
+          billRow('b1', customerId: 'c1'),
+          billRow('b2', customerId: 'c2'),
+        ];
+      await h.login();
+      await h.api.loadIspInvoices(const IspInvoiceQuery());
+      await h.api.loadIspInvoiceDetail('b1');
 
-    final reads =
-        h.requests
-            .where(
-              (r) => ['bills', 'customers', 'packages', 'payments'].any(
-                (t) => r.url.path.endsWith('/$t'),
-              ),
-            )
-            .toList();
-    expect(reads, isNotEmpty);
-    for (final read in reads) {
-      expect(
-        read.url.queryParameters['tenant_id'],
-        'eq.$tenantId',
-        reason: read.url.path,
-      );
-    }
-    // The detail read verifies id AND tenant together.
-    final detailRead = reads
-        .where(
-          (r) =>
-              r.url.path.endsWith('/bills') &&
-              r.url.queryParameters.containsKey('id'),
-        )
-        .single;
-    expect(detailRead.url.queryParameters['id'], 'eq.b1');
-    expect(detailRead.url.queryParameters['tenant_id'], 'eq.$tenantId');
-    await h.client.dispose();
-  });
+      final reads = h.requests
+          .where(
+            (r) => [
+              'bills',
+              'customers',
+              'packages',
+              'payments',
+            ].any((t) => r.url.path.endsWith('/$t')),
+          )
+          .toList();
+      expect(reads, isNotEmpty);
+      for (final read in reads) {
+        expect(
+          read.url.queryParameters['tenant_id'],
+          'eq.$tenantId',
+          reason: read.url.path,
+        );
+      }
+      // The detail read verifies id AND tenant together.
+      final detailRead = reads
+          .where(
+            (r) =>
+                r.url.path.endsWith('/bills') &&
+                r.url.queryParameters.containsKey('id'),
+          )
+          .single;
+      expect(detailRead.url.queryParameters['id'], 'eq.b1');
+      expect(detailRead.url.queryParameters['tenant_id'], 'eq.$tenantId');
+      await h.client.dispose();
+    },
+  );
 
   // ---------------------------------------------------------------------
   // Search & filters (spec items 7–10, plus due-date filters).
   // ---------------------------------------------------------------------
   test('7. Search runs server-side through customer resolution', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow('c1', name: 'Alice Rahman', phone: '01711'),
-            customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
-          ]
-          ..billRows = [
-            billRow('b1', customerId: 'c1'),
-            billRow('b2', customerId: 'c2'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow('c1', name: 'Alice Rahman', phone: '01711'),
+        customerRow('c2', name: 'Sabbir Ahmed', phone: '01722'),
+      ]
+      ..billRows = [
+        billRow('b1', customerId: 'c1'),
+        billRow('b2', customerId: 'c2'),
+      ];
     await h.login();
     final page = await h.api.loadIspInvoices(
       const IspInvoiceQuery(search: "ali%,('"),
@@ -410,28 +417,32 @@ void main() {
     expect(orFilter, isNot(contains('%(')));
     // …and the invoices query was narrowed by the resolved ids — no
     // client-side scanning of an unbounded bills table.
-    final billsRead = h.requests.where((r) => r.url.path.endsWith('/bills')).last;
+    final billsRead = h.requests
+        .where((r) => r.url.path.endsWith('/bills'))
+        .last;
     // postgrest quotes `inFilter` elements: `customer_id=in.("c1")`.
     expect(billsRead.url.queryParameters['customer_id'], 'in.("c1")');
     await h.client.dispose();
   });
 
   test('8. Paid filter pushes the real backend status down', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = [
-            billRow('b1', status: 'paid', paid: 100),
-            billRow('b2', status: 'partial', paid: 40),
-            billRow('b3', status: 'unpaid'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..billRows = [
+        billRow('b1', status: 'paid', paid: 100),
+        billRow('b2', status: 'partial', paid: 40),
+        billRow('b3', status: 'unpaid'),
+      ];
     await h.login();
     final page = await h.api.loadIspInvoices(
       const IspInvoiceQuery(filter: IspInvoiceFilter.paid),
     );
     expect(page.invoices.map((i) => i.id), ['b1']);
     expect(
-      h.requests.where((r) => r.url.path.endsWith('/bills')).last.url
+      h.requests
+          .where((r) => r.url.path.endsWith('/bills'))
+          .last
+          .url
           .queryParameters['status'],
       'eq.paid',
     );
@@ -439,21 +450,23 @@ void main() {
   });
 
   test('9. Partial filter pushes the real backend status down', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = [
-            billRow('b1', status: 'paid', paid: 100),
-            billRow('b2', status: 'partial', paid: 40),
-            billRow('b3', status: 'unpaid'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..billRows = [
+        billRow('b1', status: 'paid', paid: 100),
+        billRow('b2', status: 'partial', paid: 40),
+        billRow('b3', status: 'unpaid'),
+      ];
     await h.login();
     final page = await h.api.loadIspInvoices(
       const IspInvoiceQuery(filter: IspInvoiceFilter.partial),
     );
     expect(page.invoices.map((i) => i.id), ['b2']);
     expect(
-      h.requests.where((r) => r.url.path.endsWith('/bills')).last.url
+      h.requests
+          .where((r) => r.url.path.endsWith('/bills'))
+          .last
+          .url
           .queryParameters['status'],
       'eq.partial',
     );
@@ -461,97 +474,110 @@ void main() {
   });
 
   test('10. Unpaid filter pushes the real backend status down', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = [
-            billRow('b1', status: 'paid', paid: 100),
-            billRow('b2', status: 'partial', paid: 40),
-            billRow('b3', status: 'unpaid'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..billRows = [
+        billRow('b1', status: 'paid', paid: 100),
+        billRow('b2', status: 'partial', paid: 40),
+        billRow('b3', status: 'unpaid'),
+      ];
     await h.login();
     final page = await h.api.loadIspInvoices(
       const IspInvoiceQuery(filter: IspInvoiceFilter.unpaid),
     );
     expect(page.invoices.map((i) => i.id), ['b3']);
     expect(
-      h.requests.where((r) => r.url.path.endsWith('/bills')).last.url
+      h.requests
+          .where((r) => r.url.path.endsWith('/bills'))
+          .last
+          .url
           .queryParameters['status'],
       'eq.unpaid',
     );
     await h.client.dispose();
   });
 
-  test('Overdue filter pushes the due-date bound down and stays owing-only',
-      () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = [
-            billRow('b1', status: 'unpaid', dueDate: '2000-01-10'),
-            billRow('b2', status: 'unpaid', dueDate: '2099-12-20'),
-            billRow('b3', status: 'cancelled', dueDate: '2000-01-10'),
-          ];
-    await h.login();
-    final page = await h.api.loadIspInvoices(
-      const IspInvoiceQuery(filter: IspInvoiceFilter.overdue),
-    );
-    // Past due + still owing + collectible: only b1. A future due date and
-    // a cancelled invoice never qualify.
-    expect(page.invoices.map((i) => i.id), ['b1']);
-    expect(
-      h.requests.where((r) => r.url.path.endsWith('/bills')).last.url
-          .queryParameters['due_date'],
-      startsWith('lt.'),
-    );
-    await h.client.dispose();
-  });
+  test(
+    'Overdue filter pushes the due-date bound down and stays owing-only',
+    () async {
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..billRows = [
+          billRow('b1', status: 'unpaid', dueDate: '2000-01-10'),
+          billRow('b2', status: 'unpaid', dueDate: '2099-12-20'),
+          billRow('b3', status: 'cancelled', dueDate: '2000-01-10'),
+        ];
+      await h.login();
+      final page = await h.api.loadIspInvoices(
+        const IspInvoiceQuery(filter: IspInvoiceFilter.overdue),
+      );
+      // Past due + still owing + collectible: only b1. A future due date and
+      // a cancelled invoice never qualify.
+      expect(page.invoices.map((i) => i.id), ['b1']);
+      expect(
+        h.requests
+            .where((r) => r.url.path.endsWith('/bills'))
+            .last
+            .url
+            .queryParameters['due_date'],
+        startsWith('lt.'),
+      );
+      await h.client.dispose();
+    },
+  );
 
   test('Due today filter keeps only owing invoices of today', () async {
     final today = isoDate(DateTime.now());
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = [
-            billRow('b1', status: 'unpaid', dueDate: today),
-            // Fully paid but due today: the backend date filter cannot see
-            // remaining-due, so the bounded refine must drop it.
-            billRow('b2', status: 'paid', paid: 100, dueDate: today),
-            billRow('b3', status: 'unpaid', dueDate: '2099-12-20'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..billRows = [
+        billRow('b1', status: 'unpaid', dueDate: today),
+        // Fully paid but due today: the backend date filter cannot see
+        // remaining-due, so the bounded refine must drop it.
+        billRow('b2', status: 'paid', paid: 100, dueDate: today),
+        billRow('b3', status: 'unpaid', dueDate: '2099-12-20'),
+      ];
     await h.login();
     final page = await h.api.loadIspInvoices(
       const IspInvoiceQuery(filter: IspInvoiceFilter.dueToday),
     );
     expect(page.invoices.map((i) => i.id), ['b1']);
     expect(
-      h.requests.where((r) => r.url.path.endsWith('/bills')).last.url
+      h.requests
+          .where((r) => r.url.path.endsWith('/bills'))
+          .last
+          .url
           .queryParameters['due_date'],
       'eq.$today',
     );
     await h.client.dispose();
   });
 
-  test('Customer scope narrows the invoice query (customer → billing)', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = [
-            billRow('b1', customerId: 'c1'),
-            billRow('b2', customerId: 'c2'),
-          ];
-    await h.login();
-    final page = await h.api.loadIspInvoices(
-      const IspInvoiceQuery(customerId: 'c2'),
-    );
-    expect(page.invoices.map((i) => i.id), ['b2']);
-    expect(
-      h.requests.where((r) => r.url.path.endsWith('/bills')).last.url
-          .queryParameters['customer_id'],
-      'eq.c2',
-    );
-    await h.client.dispose();
-  });
+  test(
+    'Customer scope narrows the invoice query (customer → billing)',
+    () async {
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..billRows = [
+          billRow('b1', customerId: 'c1'),
+          billRow('b2', customerId: 'c2'),
+        ];
+      await h.login();
+      final page = await h.api.loadIspInvoices(
+        const IspInvoiceQuery(customerId: 'c2'),
+      );
+      expect(page.invoices.map((i) => i.id), ['b2']);
+      expect(
+        h.requests
+            .where((r) => r.url.path.endsWith('/bills'))
+            .last
+            .url
+            .queryParameters['customer_id'],
+        'eq.c2',
+      );
+      await h.client.dispose();
+    },
+  );
 
   // ---------------------------------------------------------------------
   // Due/overdue/status calculations (spec items 11–16) — one centralized
@@ -644,12 +670,9 @@ void main() {
     expect(invoice(amount: 100, paidAmount: 100).remaining, 0);
 
     // …and the service maps the authoritative columns straight through.
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = [
-            billRow('b1', amount: 100, paid: 40, status: 'partial'),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..billRows = [billRow('b1', amount: 100, paid: 40, status: 'partial')];
     await h.login();
     final page = await h.api.loadIspInvoices(const IspInvoiceQuery());
     expect(page.invoices.single.remaining, 60);
@@ -694,20 +717,18 @@ void main() {
   // Pagination (spec item 17).
   // ---------------------------------------------------------------------
   test('17. Pagination windows never duplicate invoices', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = [
-            for (var i = 0; i < 8; i++)
-              billRow(
-                'b$i',
-                customerId: 'c1',
-                billingMonth:
-                    '2026-09-${(8 - i).toString().padLeft(2, '0')}',
-                status: i.isEven ? 'paid' : 'unpaid',
-                paid: i.isEven ? 100 : 0,
-              ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..billRows = [
+        for (var i = 0; i < 8; i++)
+          billRow(
+            'b$i',
+            customerId: 'c1',
+            billingMonth: '2026-09-${(8 - i).toString().padLeft(2, '0')}',
+            status: i.isEven ? 'paid' : 'unpaid',
+            paid: i.isEven ? 100 : 0,
+          ),
+      ];
     await h.login();
     final pageOne = await h.api.loadIspInvoices(
       const IspInvoiceQuery(limit: 5),
@@ -961,48 +982,47 @@ void main() {
   // ---------------------------------------------------------------------
   test('21. Same-tenant invoice detail loads with full context', () async {
     final now = DateTime.now().toUtc().toIso8601String();
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..customerRows = [
-            customerRow(
-              customerId,
-              name: 'Customer A',
-              phone: '0123',
-              packageId: 'pkg-1',
-            ),
-          ]
-          ..packageRows = [
-            {
-              'id': 'pkg-1',
-              'name': 'Starter 10',
-              'monthly_price': 500,
-              'download_speed': 10,
-              'upload_speed': 5,
-              'tenant_id': tenantId,
-            },
-          ]
-          ..billRows = [
-            billRow(
-              'b1',
-              customerId: customerId,
-              amount: 100,
-              paid: 40,
-              status: 'partial',
-              dueDate: '2099-12-20',
-            ),
-          ]
-          ..paymentRows = [
-            {
-              'id': 'p1',
-              'customer_id': customerId,
-              'amount': 40,
-              'method': 'cash',
-              'status': 'successful',
-              'created_at': now,
-              'tenant_id': tenantId,
-            },
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..customerRows = [
+        customerRow(
+          customerId,
+          name: 'Customer A',
+          phone: '0123',
+          packageId: 'pkg-1',
+        ),
+      ]
+      ..packageRows = [
+        {
+          'id': 'pkg-1',
+          'name': 'Starter 10',
+          'monthly_price': 500,
+          'download_speed': 10,
+          'upload_speed': 5,
+          'tenant_id': tenantId,
+        },
+      ]
+      ..billRows = [
+        billRow(
+          'b1',
+          customerId: customerId,
+          amount: 100,
+          paid: 40,
+          status: 'partial',
+          dueDate: '2099-12-20',
+        ),
+      ]
+      ..paymentRows = [
+        {
+          'id': 'p1',
+          'customer_id': customerId,
+          'amount': 40,
+          'method': 'cash',
+          'status': 'successful',
+          'created_at': now,
+          'tenant_id': tenantId,
+        },
+      ];
     await h.login();
     final detail = await h.api.loadIspInvoiceDetail('b1');
     expect(detail.invoice.id, 'b1');
@@ -1020,9 +1040,12 @@ void main() {
 
     // Every supporting read is tenant-pinned too.
     for (final read in h.requests.where(
-      (r) => ['bills', 'customers', 'packages', 'payments'].any(
-        (t) => r.url.path.endsWith('/$t'),
-      ),
+      (r) => [
+        'bills',
+        'customers',
+        'packages',
+        'payments',
+      ].any((t) => r.url.path.endsWith('/$t')),
     )) {
       expect(
         read.url.queryParameters['tenant_id'],
@@ -1034,15 +1057,11 @@ void main() {
   });
 
   test('22. Cross-tenant and forged invoice ids fail closed', () async {
-    final h =
-        Harness()
-          ..role = 'isp_admin'
-          ..billRows = [
-            billRow(
-              'foreign',
-              tenant: '99999999-9999-4999-8999-999999999999',
-            ),
-          ];
+    final h = Harness()
+      ..role = 'isp_admin'
+      ..billRows = [
+        billRow('foreign', tenant: '99999999-9999-4999-8999-999999999999'),
+      ];
     await h.login();
     await expectLater(
       h.api.loadIspInvoiceDetail('foreign'),
@@ -1060,14 +1079,13 @@ void main() {
     );
     // Both attempts were pinned to the session tenant — never to the row's
     // tenant and never to whatever id the route supplied.
-    final detailReads =
-        h.requests
-            .where(
-              (r) =>
-                  r.url.path.endsWith('/bills') &&
-                  r.url.queryParameters.containsKey('id'),
-            )
-            .toList();
+    final detailReads = h.requests
+        .where(
+          (r) =>
+              r.url.path.endsWith('/bills') &&
+              r.url.queryParameters.containsKey('id'),
+        )
+        .toList();
     expect(detailReads, hasLength(2));
     for (final read in detailReads) {
       expect(read.url.queryParameters['tenant_id'], 'eq.$tenantId');
@@ -1080,10 +1098,9 @@ void main() {
   // ---------------------------------------------------------------------
   test('24. Disabled billing feature prevents access and data calls', () async {
     // Route level: the disabled plan feature closes the route.
-    final context = ispAdminContext(features: {
-      ...allFeatures,
-      'billing': false,
-    });
+    final context = ispAdminContext(
+      features: {...allFeatures, 'billing': false},
+    );
     expect(
       RouteGuard.decideById(context, 'tenant.billing').denial,
       AccessDenial.missingFeature,
@@ -1105,9 +1122,12 @@ void main() {
     // is ever touched when the plan feature is disabled.
     expect(
       h.requests.where(
-        (r) => ['bills', 'customers', 'packages', 'payments'].any(
-          (t) => r.url.path.endsWith('/$t'),
-        ),
+        (r) => [
+          'bills',
+          'customers',
+          'packages',
+          'payments',
+        ].any((t) => r.url.path.endsWith('/$t')),
       ),
       isEmpty,
     );
@@ -1124,7 +1144,9 @@ void main() {
       context: ispAdminContext(),
       customerDetailLoader: (_) => Future.value(customerDetailFixture()),
       invoicesLoader: (_) => Future.value(
-        invoicePage(invoices: [invoice(id: 'b1', customerId: 'c-1')]),
+        invoicePage(
+          invoices: [invoice(id: 'b1', customerId: 'c-1')],
+        ),
       ),
     );
     final state = AppState(SnapshotRepository(), service: session);

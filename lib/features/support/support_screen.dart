@@ -109,9 +109,7 @@ class SupportScreen extends StatelessWidget {
           else
             InfoCard(
               child: Column(
-                children: [
-                  for (final p in r.payments.take(3)) PaymentItem(p),
-                ],
+                children: [for (final p in r.payments.take(3)) PaymentItem(p)],
               ),
             ),
         ],

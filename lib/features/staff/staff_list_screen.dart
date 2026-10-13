@@ -81,10 +81,7 @@ class _StaffListScreenState extends State<StaffListScreen> {
     super.dispose();
   }
 
-  IspStaffQuery get _query => IspStaffQuery(
-    search: _search,
-    status: _status,
-  );
+  IspStaffQuery get _query => IspStaffQuery(search: _search, status: _status);
 
   bool get _hasSearchOrFilter => _search.isNotEmpty || _status != 'all';
 
@@ -328,7 +325,7 @@ class _StaffListScreenState extends State<StaffListScreen> {
                 message: _hasSearchOrFilter
                     ? 'No staff members match your search.'
                     : 'No staff yet. Add your team to share access to '
-                        'this ISP.',
+                          'this ISP.',
                 onRetry: _reload,
                 empty: true,
               ),
@@ -370,10 +367,7 @@ class _StaffListScreenState extends State<StaffListScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: AppColors.red),
             ),
-            TextButton(
-              onPressed: _loadMore,
-              child: const Text('Retry'),
-            ),
+            TextButton(onPressed: _loadMore, child: const Text('Retry')),
           ],
         ),
       );

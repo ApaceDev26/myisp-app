@@ -76,9 +76,7 @@ class _IspDueScreenState extends State<IspDueScreen> {
       // caches, so re-fetch this workspace instead of keeping stale dues.
       _revision = revision;
       _loadMoreError = null;
-      _future = _track(
-        AppScope.of(context).loadIspDues(_query, refresh: true),
-      );
+      _future = _track(AppScope.of(context).loadIspDues(_query, refresh: true));
     }
   }
 
@@ -90,8 +88,7 @@ class _IspDueScreenState extends State<IspDueScreen> {
     super.dispose();
   }
 
-  IspDueQuery get _query =>
-      IspDueQuery(search: _search, filter: _filter);
+  IspDueQuery get _query => IspDueQuery(search: _search, filter: _filter);
 
   bool get _hasSearch => _search.isNotEmpty;
 
@@ -184,11 +181,7 @@ class _IspDueScreenState extends State<IspDueScreen> {
     });
     try {
       final page = await state.loadIspDues(
-        IspDueQuery(
-          search: _search,
-          filter: _filter,
-          offset: _items.length,
-        ),
+        IspDueQuery(search: _search, filter: _filter, offset: _items.length),
       );
       if (!mounted) return;
       // Deduplicate by invoice id so a shifting backend can never show a
@@ -220,10 +213,8 @@ class _IspDueScreenState extends State<IspDueScreen> {
 
   /// Delegates to the central [RouteGuard] — never a screen-level check —
   /// so a link appears exactly when its route would be admitted.
-  bool _canOpen(String routeId) => RouteGuard.decideById(
-    AppScope.of(context).userContext,
-    routeId,
-  ).allowed;
+  bool _canOpen(String routeId) =>
+      RouteGuard.decideById(AppScope.of(context).userContext, routeId).allowed;
 
   /// Mirrors the record-payment access policy: the button appears exactly
   /// when [RecordPaymentScreen] would be admitted (role + tenant +
@@ -391,9 +382,7 @@ class _IspDueScreenState extends State<IspDueScreen> {
                   context,
                   'Overdue customers',
                   summary.overdueCustomers,
-                  summary.overdueCustomers > 0
-                      ? AppColors.red
-                      : AppColors.navy,
+                  summary.overdueCustomers > 0 ? AppColors.red : AppColors.navy,
                   asCount: true,
                 ),
               ],
@@ -567,18 +556,14 @@ class _IspDueScreenState extends State<IspDueScreen> {
     ].join(' • ');
     final meta = [
       'Inv ${_shortId(item.invoiceId)}',
-      item.dueDate != null
-          ? 'Due ${dateLabel(item.dueDate!)}'
-          : 'No due date',
+      item.dueDate != null ? 'Due ${dateLabel(item.dueDate!)}' : 'No due date',
     ].join(' • ');
     final days = item.daysOverdue;
     return InkWell(
       // The item IS an invoice: the row opens the existing invoice detail
       // (billing.view is already required to be here).
-      onTap: () => openPage(
-        context,
-        IspInvoiceDetailScreen(invoiceId: item.invoiceId),
-      ),
+      onTap: () =>
+          openPage(context, IspInvoiceDetailScreen(invoiceId: item.invoiceId)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Column(
@@ -717,6 +702,5 @@ class _IspDueScreenState extends State<IspDueScreen> {
     );
   }
 
-  String _shortId(String id) =>
-      id.length > 12 ? '${id.substring(0, 12)}…' : id;
+  String _shortId(String id) => id.length > 12 ? '${id.substring(0, 12)}…' : id;
 }

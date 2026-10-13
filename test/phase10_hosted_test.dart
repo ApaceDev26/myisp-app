@@ -98,7 +98,8 @@ void main() {
         expect(dashboard.invoices.length, 1);
         expect(dashboard.payments.length, 1);
         // Total due from own bills (server data) — admin-only RPC is not used.
-        final totalDue = dashboard.bill.outstanding + dashboard.bill.previousDue;
+        final totalDue =
+            dashboard.bill.outstanding + dashboard.bill.previousDue;
         expect(totalDue, 0, reason: 'fixture account has no due balance');
         // Connection/service status resolves without throwing; unknown when
         // no fresh sync row exists (never fabricated).
@@ -118,8 +119,11 @@ void main() {
         final ticketDetail = await api.ticket(ticketId);
         expect(ticketDetail.ticket.subject, contains(marker));
         final ticketsAfter = await api.tickets();
-        expect(ticketsAfter.length, ticketsBefore.length + 1,
-            reason: 'list refreshes with the created ticket');
+        expect(
+          ticketsAfter.length,
+          ticketsBefore.length + 1,
+          reason: 'list refreshes with the created ticket',
+        );
 
         // --- I/J: service requests list + create ---
         final requestsBefore = await api.serviceRequests();
@@ -135,27 +139,42 @@ void main() {
         // 1. own profile readable (asserted above).
         // 2-5. foreign rows are invisible across all customer tables.
         expect(
-          await client.from('customers').select('id').neq('id', fixtureCustomer),
+          await client
+              .from('customers')
+              .select('id')
+              .neq('id', fixtureCustomer),
           isEmpty,
           reason: 'no foreign customer rows',
         );
         expect(
-          await client.from('bills').select('id').neq('customer_id', fixtureCustomer),
+          await client
+              .from('bills')
+              .select('id')
+              .neq('customer_id', fixtureCustomer),
           isEmpty,
           reason: 'no foreign bills',
         );
         expect(
-          await client.from('payments').select('id').neq('customer_id', fixtureCustomer),
+          await client
+              .from('payments')
+              .select('id')
+              .neq('customer_id', fixtureCustomer),
           isEmpty,
           reason: 'no foreign payments',
         );
         expect(
-          await client.from('support_tickets').select('id').neq('customer_id', fixtureCustomer),
+          await client
+              .from('support_tickets')
+              .select('id')
+              .neq('customer_id', fixtureCustomer),
           isEmpty,
           reason: 'no foreign tickets',
         );
         expect(
-          await client.from('service_requests').select('id').neq('customer_id', fixtureCustomer),
+          await client
+              .from('service_requests')
+              .select('id')
+              .neq('customer_id', fixtureCustomer),
           isEmpty,
           reason: 'no foreign requests',
         );
@@ -201,22 +220,35 @@ void main() {
         );
         // 9. no service-role key anywhere in the shipped source/config.
         // Needles are built from parts so this scanner file cannot match itself.
-        final serviceRoleNeedle = 'service' '_' 'role';
-        final secretKeyNeedle = 'sb_' 'secret_';
+        final serviceRoleNeedle =
+            'service'
+            '_'
+            'role';
+        final secretKeyNeedle =
+            'sb_'
+            'secret_';
         final sourceFiles = <File>[];
         for (final dir in ['lib', 'config', 'test']) {
           Directory(dir)
               .listSync(recursive: true)
               .whereType<File>()
-              .where((f) => f.path.endsWith('.dart') || f.path.endsWith('.json'))
+              .where(
+                (f) => f.path.endsWith('.dart') || f.path.endsWith('.json'),
+              )
               .forEach(sourceFiles.add);
         }
         for (final file in sourceFiles) {
           final text = await file.readAsString();
-          expect(text.contains(serviceRoleNeedle), false,
-              reason: '${file.path} leaks a service-role key');
-          expect(text.contains(secretKeyNeedle), false,
-              reason: '${file.path} leaks a secret key');
+          expect(
+            text.contains(serviceRoleNeedle),
+            false,
+            reason: '${file.path} leaks a service-role key',
+          );
+          expect(
+            text.contains(secretKeyNeedle),
+            false,
+            reason: '${file.path} leaks a secret key',
+          );
         }
         // 10. feature gate remains enforced (asserted above via features).
 

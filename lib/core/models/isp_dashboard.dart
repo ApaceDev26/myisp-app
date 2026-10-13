@@ -81,10 +81,7 @@ class IspDashboardSnapshot {
       newCustomersThisMonth,
       openTickets,
       pendingServiceRequests;
-  final num? billedThisMonth,
-      collectedThisMonth,
-      outstandingDue,
-      overdueAmount;
+  final num? billedThisMonth, collectedThisMonth, outstandingDue, overdueAmount;
 
   /// null when the payments feature is disabled for the tenant.
   final List<IspRecentPayment>? recentPayments;

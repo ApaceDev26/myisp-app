@@ -92,7 +92,10 @@ class LivePortalService extends UnconnectedPortalService {
 
 Widget host(Widget child, AppState state) => AppScope(
   state: state,
-  child: MaterialApp(theme: appTheme(), home: Scaffold(body: child)),
+  child: MaterialApp(
+    theme: appTheme(),
+    home: Scaffold(body: child),
+  ),
 );
 
 void main() {
@@ -103,9 +106,7 @@ void main() {
     addTearDown(t.view.resetDevicePixelRatio);
   }
 
-  testWidgets('Home loads live data and pull-to-refresh reloads it', (
-    t,
-  ) async {
+  testWidgets('Home loads live data and pull-to-refresh reloads it', (t) async {
     narrow(t);
     final api = LivePortalService(fixture());
     final repo = SnapshotRepository();
@@ -237,7 +238,9 @@ void main() {
     state.dispose();
   });
 
-  testWidgets('Payment history shows empty state and receipt detail', (t) async {
+  testWidgets('Payment history shows empty state and receipt detail', (
+    t,
+  ) async {
     final emptyRepo = SnapshotRepository()..data = fixture();
     final emptyState = AppState(
       emptyRepo,
@@ -279,7 +282,9 @@ void main() {
     emptyState.dispose();
   });
 
-  testWidgets('Support screen keeps empty states for its live lists', (t) async {
+  testWidgets('Support screen keeps empty states for its live lists', (
+    t,
+  ) async {
     final api = LivePortalService(fixture());
     final repo = SnapshotRepository()..data = api.data;
     final state = AppState(repo, service: api)..dashboard = api.data;
@@ -337,9 +342,7 @@ void main() {
     state.dispose();
   });
 
-  testWidgets('Portal failures surface their safe customer message', (
-    t,
-  ) async {
+  testWidgets('Portal failures surface their safe customer message', (t) async {
     final api = LivePortalService(fixture());
     final state = AppState(SnapshotRepository(), service: api);
     await t.pumpWidget(
@@ -363,8 +366,9 @@ void main() {
     await t.pumpWidget(
       host(
         AsyncPanel<String>(
-          load: () =>
-              Future.error(StateError('relation "secret_table" does not exist')),
+          load: () => Future.error(
+            StateError('relation "secret_table" does not exist'),
+          ),
           builder: (v) => Text(v),
         ),
         state,

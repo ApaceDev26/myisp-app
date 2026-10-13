@@ -53,10 +53,7 @@ class IspReportRange {
   /// Resolves one of the six time-based presets against [now] (local).
   /// The [IspReportRangePreset.custom] case throws — a custom range only
   /// exists through [IspReportRange.custom], never fabricated from now.
-  factory IspReportRange.of(
-    IspReportRangePreset preset, {
-    DateTime? now,
-  }) {
+  factory IspReportRange.of(IspReportRangePreset preset, {DateTime? now}) {
     final local = now ?? DateTime.now();
     final day = DateTime(local.year, local.month, local.day);
     switch (preset) {
@@ -249,7 +246,11 @@ class IspReportSlice {
   /// actors, actions.
   static IspReportSlice fromCount(Map<String, dynamic> row) {
     final count = _intOf(row, 'count');
-    return IspReportSlice(label: _textOf(row, 'label'), value: count, count: count);
+    return IspReportSlice(
+      label: _textOf(row, 'label'),
+      value: count,
+      count: count,
+    );
   }
 
   static List<IspReportSlice> list(
@@ -271,11 +272,12 @@ class IspMonthlyBucket {
   final num billed;
   final num paid;
 
-  static IspMonthlyBucket fromJson(Map<String, dynamic> row) => IspMonthlyBucket(
-    label: _textOf(row, 'label'),
-    billed: _numOf(row, 'billed'),
-    paid: _numOf(row, 'paid'),
-  );
+  static IspMonthlyBucket fromJson(Map<String, dynamic> row) =>
+      IspMonthlyBucket(
+        label: _textOf(row, 'label'),
+        billed: _numOf(row, 'billed'),
+        paid: _numOf(row, 'paid'),
+      );
 }
 
 // ---------------------------------------------------------------------------
@@ -307,17 +309,18 @@ class IspCollectionRow {
   final String collector;
   final DateTime? createdAt;
 
-  static IspCollectionRow fromJson(Map<String, dynamic> row) => IspCollectionRow(
-    id: _textOf(row, 'id'),
-    customerId: row['customer_id']?.toString(),
-    customer: row['customer']?.toString(),
-    billId: row['bill_id']?.toString(),
-    amount: _numOf(row, 'amount'),
-    method: _textOf(row, 'method'),
-    status: _textOf(row, 'status'),
-    collector: _textOf(row, 'collector'),
-    createdAt: _dateOf(row, 'created_at'),
-  );
+  static IspCollectionRow fromJson(Map<String, dynamic> row) =>
+      IspCollectionRow(
+        id: _textOf(row, 'id'),
+        customerId: row['customer_id']?.toString(),
+        customer: row['customer']?.toString(),
+        billId: row['bill_id']?.toString(),
+        amount: _numOf(row, 'amount'),
+        method: _textOf(row, 'method'),
+        status: _textOf(row, 'status'),
+        collector: _textOf(row, 'collector'),
+        createdAt: _dateOf(row, 'created_at'),
+      );
 }
 
 /// Envelope of `tenant_collection_report`: collected totals (only payments
@@ -335,18 +338,19 @@ class IspCollectionReport {
     required this.rowsTotal,
   });
 
-  factory IspCollectionReport.fromEnvelope(Map<String, dynamic> json) =>
-      IspCollectionReport(
-        total: _numOf(json, 'total'),
-        count: _intOf(json, 'count'),
-        average: _numOf(json, 'average'),
-        methods: IspReportSlice.list(json['methods'], IspReportSlice.fromAmount),
-        daily: IspReportSlice.list(json['daily'], IspReportSlice.fromAmount),
-        rows: [
-          for (final row in _mapsOf(json['rows'])) IspCollectionRow.fromJson(row),
-        ],
-        rowsTotal: _intOf(json, 'rows_total'),
-      );
+  factory IspCollectionReport.fromEnvelope(
+    Map<String, dynamic> json,
+  ) => IspCollectionReport(
+    total: _numOf(json, 'total'),
+    count: _intOf(json, 'count'),
+    average: _numOf(json, 'average'),
+    methods: IspReportSlice.list(json['methods'], IspReportSlice.fromAmount),
+    daily: IspReportSlice.list(json['daily'], IspReportSlice.fromAmount),
+    rows: [
+      for (final row in _mapsOf(json['rows'])) IspCollectionRow.fromJson(row),
+    ],
+    rowsTotal: _intOf(json, 'rows_total'),
+  );
 
   final num total;
   final int count;
@@ -508,14 +512,15 @@ class IspCustomerReport {
     required this.growth,
   });
 
-  factory IspCustomerReport.fromEnvelope(Map<String, dynamic> json) =>
-      IspCustomerReport(
-        total: _intOf(json, 'total'),
-        newInPeriod: _intOf(json, 'new_in_period'),
-        statuses: IspReportSlice.list(json['statuses'], IspReportSlice.fromCount),
-        packages: IspReportSlice.list(json['packages'], IspReportSlice.fromCount),
-        growth: IspReportSlice.list(json['growth'], IspReportSlice.fromCount),
-      );
+  factory IspCustomerReport.fromEnvelope(
+    Map<String, dynamic> json,
+  ) => IspCustomerReport(
+    total: _intOf(json, 'total'),
+    newInPeriod: _intOf(json, 'new_in_period'),
+    statuses: IspReportSlice.list(json['statuses'], IspReportSlice.fromCount),
+    packages: IspReportSlice.list(json['packages'], IspReportSlice.fromCount),
+    growth: IspReportSlice.list(json['growth'], IspReportSlice.fromCount),
+  );
 
   final int total;
   final int newInPeriod;
@@ -636,24 +641,25 @@ class IspPaymentReport {
     required this.rowsTotal,
   });
 
-  factory IspPaymentReport.fromEnvelope(Map<String, dynamic> json) =>
-      IspPaymentReport(
-        collectedTotal: _numOf(json, 'collected_total'),
-        collectedCount: _intOf(json, 'collected_count'),
-        failedTotal: _numOf(json, 'failed_total'),
-        failedCount: _intOf(json, 'failed_count'),
-        methods: IspReportSlice.list(json['methods'], IspReportSlice.fromAmount),
-        statuses: IspReportSlice.list(json['statuses'], IspReportSlice.fromAmount),
-        collectors: IspReportSlice.list(
-          json['collectors'],
-          IspReportSlice.fromAmount,
-        ),
-        rows: [
-          for (final row in _mapsOf(json['rows']))
-            IspPaymentReportRow.fromJson(row),
-        ],
-        rowsTotal: _intOf(json, 'rows_total'),
-      );
+  factory IspPaymentReport.fromEnvelope(
+    Map<String, dynamic> json,
+  ) => IspPaymentReport(
+    collectedTotal: _numOf(json, 'collected_total'),
+    collectedCount: _intOf(json, 'collected_count'),
+    failedTotal: _numOf(json, 'failed_total'),
+    failedCount: _intOf(json, 'failed_count'),
+    methods: IspReportSlice.list(json['methods'], IspReportSlice.fromAmount),
+    statuses: IspReportSlice.list(json['statuses'], IspReportSlice.fromAmount),
+    collectors: IspReportSlice.list(
+      json['collectors'],
+      IspReportSlice.fromAmount,
+    ),
+    rows: [
+      for (final row in _mapsOf(json['rows']))
+        IspPaymentReportRow.fromJson(row),
+    ],
+    rowsTotal: _intOf(json, 'rows_total'),
+  );
 
   final num collectedTotal;
   final int collectedCount;
@@ -845,7 +851,8 @@ class PlatformAutomationRow {
 
   /// Rows that need attention: dead jobs, stuck jobs, or a paused
   /// scheduler. Healthy tenants stay out of the exception list.
-  bool get needsAttention => failedJobs > 0 || pendingJobs > 0 || dryRun || maintenanceMode;
+  bool get needsAttention =>
+      failedJobs > 0 || pendingJobs > 0 || dryRun || maintenanceMode;
 
   static PlatformAutomationRow fromJson(Map<String, dynamic> row) =>
       PlatformAutomationRow(
@@ -867,10 +874,7 @@ class PlatformAutomationRow {
 /// entirely instead of rendering fabricated zeros.
 @immutable
 class PlatformReportOverview {
-  const PlatformReportOverview({
-    required this.metrics,
-    this.automation,
-  });
+  const PlatformReportOverview({required this.metrics, this.automation});
 
   factory PlatformReportOverview.fromEnvelopes({
     Object? overview,
@@ -944,11 +948,13 @@ abstract final class IspReportAccess {
   /// by role — the same rule RouteGuard and `_adminGuard` apply).
   static bool canView(UserContext? context) {
     if (context == null || !context.isResolved) return false;
-    if (context.role != AppRole.ispAdmin && context.role != AppRole.ispEmployee) {
+    if (context.role != AppRole.ispAdmin &&
+        context.role != AppRole.ispEmployee) {
       return false;
     }
     if (!context.hasTenant) return false;
-    if (context.role.requiresExplicitPermission && !context.can(viewPermission)) {
+    if (context.role.requiresExplicitPermission &&
+        !context.can(viewPermission)) {
       return false;
     }
     return true;

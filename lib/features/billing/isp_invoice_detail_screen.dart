@@ -51,9 +51,8 @@ class _IspInvoiceDetailScreenState extends State<IspInvoiceDetailScreen> {
   }
 
   Future<IspInvoiceDetail> _load() {
-    final future = AppScope.of(
-      context,
-    ).service.loadIspInvoiceDetail(widget.invoiceId);
+    final future = AppScope.of(context).service
+        .loadIspInvoiceDetail(widget.invoiceId);
     // A retry triggered from a tap can fail before the FutureBuilder
     // subscribes on the next frame; mark the error handled for the zone
     // without hiding it from that later subscriber.
@@ -201,10 +200,8 @@ class _IspInvoiceDetailScreenState extends State<IspInvoiceDetailScreen> {
           const SizedBox(height: 14),
           PrimaryButton(
             'Record Payment',
-            onPressed: () => openPage(
-              context,
-              RecordPaymentScreen(invoiceId: invoice.id),
-            ),
+            onPressed: () =>
+                openPage(context, RecordPaymentScreen(invoiceId: invoice.id)),
           ),
         ],
         // --------------------------------------- D. Payment history
@@ -224,8 +221,7 @@ class _IspInvoiceDetailScreenState extends State<IspInvoiceDetailScreen> {
                 ),
                 const SizedBox(height: 6),
                 for (var i = 0; i < detail.recentPayments.length; i++) ...[
-                  if (i > 0)
-                    const Divider(height: 14, color: AppColors.line),
+                  if (i > 0) const Divider(height: 14, color: AppColors.line),
                   _paymentRow(context, detail.recentPayments[i]),
                 ],
               ],
