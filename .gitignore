@@ -1,0 +1,143 @@
+# ============================================================================
+# My ISP — Flutter app .gitignore
+# Hardened during Phase 0 (finding F-01 / SEC-01 / SEC-07).
+# Rule of thumb: track source, configuration *templates* and documentation.
+# Never track build output, caches, logs, signing material or live secrets.
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Signing material (SEC-07). NEVER commit a keystore or its credentials.
+# See config/android-release-signing.md for how the owner supplies these.
+# ----------------------------------------------------------------------------
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.p8
+*.mobileprovision
+android/key.properties
+
+# ----------------------------------------------------------------------------
+# Live environment / backend credentials (SEC-01).
+# config/supabase.public.json is generated per developer/machine from the
+# tracked template. It holds a PUBLISHABLE key (public by design) but is kept
+# out of history so rotation never rewrites commits.
+# ----------------------------------------------------------------------------
+config/supabase.public.json
+.env
+.env.*
+!.env.example
+
+# ----------------------------------------------------------------------------
+# Secrets generally
+# ----------------------------------------------------------------------------
+*.secret
+secrets/
+local.properties
+**/local.properties
+
+# ----------------------------------------------------------------------------
+# Flutter / Dart build output and caches
+# ----------------------------------------------------------------------------
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+**/build/
+migrate_working_dir/
+.pubspec_subcache*
+ephemeral/
+
+# ----------------------------------------------------------------------------
+# Android-specific build output and caches
+# ----------------------------------------------------------------------------
+android/.gradle/
+android/gradle/
+android/gradle-wrapper.jar
+android/gradle-wrapper.properties.bak
+android/local.properties
+android/app/debug/
+android/app/profile/
+android/app/release/
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+.externalNativeBuild/
+.cxx/
+
+# ----------------------------------------------------------------------------
+# iOS / macOS (template only on this Windows host; nothing to build here)
+# ----------------------------------------------------------------------------
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/ephemeral/
+**/ios/ServiceDefinitions.json
+**/ios/Runner/GeneratedPluginRegistrant.*
+**/ios/.last_build_id
+Pods/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# ----------------------------------------------------------------------------
+# Logs, reports-as-artifacts, test/coverage output (reproducible — regenerate,
+# do not track). The Phase 0 reports live in docs/ and ARE tracked.
+# ----------------------------------------------------------------------------
+*.log
+artifacts/
+coverage/
+**/coverage/
+test/.test_coverage.dart
+*.lcov
+
+# ----------------------------------------------------------------------------
+# Superseded pre-Phase-? source backups. analysis_options.yaml already
+# excludes backups/ from analysis; keep it out of history too so stale
+# duplicate sources can never be confused with live code.
+# ----------------------------------------------------------------------------
+backups/
+
+# ----------------------------------------------------------------------------
+# IDE / editor
+# ----------------------------------------------------------------------------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+
+# ----------------------------------------------------------------------------
+# OS noise
+# ----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ----------------------------------------------------------------------------
+# Stray local files at the project root (not part of the application)
+# ----------------------------------------------------------------------------
+New Text Document.txt
+.phase16_*.mjs
+.phase16_*.cjs
+.tmp-*.mjs
+.tmp-*.cjs
+
+# ----------------------------------------------------------------------------
+# Widget Preview / tooling scratch
+# ----------------------------------------------------------------------------
+.widget_preview/
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+**/doc/api/

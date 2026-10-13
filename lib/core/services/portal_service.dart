@@ -1,0 +1,480 @@
+import '../models/isp_billing.dart';
+import '../models/isp_customer_mutations.dart';
+import '../models/isp_customers.dart';
+import '../models/isp_dashboard.dart';
+import '../models/isp_due.dart';
+import '../models/isp_expenses.dart';
+import '../models/isp_payments.dart';
+import '../models/isp_record_payment.dart';
+import '../models/isp_reports.dart';
+import '../models/isp_staff.dart';
+import '../models/models.dart';
+import '../models/portal_models.dart';
+
+/// Implement this boundary with the ISP's authenticated API client.
+/// Never embed admin credentials or gateway/router secrets here.
+abstract class PortalService {
+  /// Clear persisted credentials before attempting remote session revocation.
+  Future<void> signOut();
+  Future<void> authenticate(String identity, String password);
+  Future<void> resetPassword(String identity);
+  Future<DashboardData> dashboard();
+  Future<Customer> profile();
+  Future<Plan> currentPackage();
+  Future<List<Plan>> packages();
+  Future<String> requestPackageChange(String packageId);
+  Future<Bill> currentBill();
+  Future<List<Invoice>> bills();
+  Future<List<Payment>> payments();
+  Future<PaymentSession> requestPayment(PaymentRequest request);
+  Future<Usage> usage();
+  Future<List<SupportTicket>> tickets();
+  Future<TicketDetail> ticket(String id);
+  Future<void> replyToTicket(String id, String message);
+  Future<String> createTicket(TicketDraft draft);
+  Future<List<MaintenanceNotice>> maintenance();
+  Future<List<NotificationItem>> notifications();
+  Future<void> markRead(String id);
+  Future<void> markAllRead();
+  Future<List<Offer>> offers();
+  Future<String> claimOffer(String id);
+  Future<List<ServiceRequest>> serviceRequests();
+  Future<String> createServiceRequest(String type, String description);
+  Future<ReferralInfo?> referral();
+  Future<EquipmentInfo?> equipment();
+  Future<SupportConfiguration> configuration();
+  Future<String> requestConnection(NewConnectionDraft draft);
+  Future<List<ConnectionRequest>> connectionRequests();
+  Future<void> updateProfile(ProfileUpdate update);
+  Future<void> changePassword(String current, String next);
+  Future<void> updateNotificationPreferences(bool enabled);
+  Future<void> requestAccountDeletion(String reason);
+  Future<Uri> documentUrl(String id, {required bool receipt});
+  Future<String> uploadAttachment(List<int> bytes, String filename);
+  Future<void> equipmentAction(String action, {String? newPassword});
+
+  /// Tenant-scoped ISP workspace dashboard aggregated in the service layer.
+  /// Fails closed when the session is not an admitted tenant-bound ISP
+  /// workspace member.
+  Future<IspDashboardSnapshot> loadIspDashboard();
+
+  /// One bounded, server-side filtered page of the tenant's customers.
+  /// Fails closed without a verified tenant-bound ISP workspace member.
+  Future<IspCustomerPage> loadIspCustomers(IspCustomerQuery query);
+
+  /// One customer's detail, verified against BOTH the customer id and the
+  /// authenticated tenant (an id from another tenant fails closed).
+  Future<IspCustomerDetail> loadIspCustomerDetail(String customerId);
+
+  /// One bounded, server-side filtered page of the tenant's invoices.
+  /// Fails closed without a verified tenant-bound ISP workspace member
+  /// holding the `billing.view` permission.
+  Future<IspInvoicePage> loadIspInvoices(IspInvoiceQuery query);
+
+  /// One invoice's detail, verified against BOTH the invoice id and the
+  /// authenticated tenant (an id from another tenant fails closed).
+  Future<IspInvoiceDetail> loadIspInvoiceDetail(String invoiceId);
+
+  /// One bounded, server-side filtered page of the tenant's payments.
+  /// Fails closed without a verified tenant-bound ISP workspace member
+  /// holding the `payments.view` permission.
+  Future<IspPaymentPage> loadIspPayments(IspPaymentQuery query);
+
+  /// One payment's detail, verified against BOTH the payment id and the
+  /// authenticated tenant (an id from another tenant fails closed).
+  Future<IspPaymentDetail> loadIspPaymentDetail(String paymentId);
+
+  /// One bounded, server-side filtered page of the tenant's due invoices
+  /// for the collections workspace (settled and non-collectible invoices
+  /// excluded). Fails closed without a verified tenant-bound ISP workspace
+  /// member holding the `billing.view` permission.
+  Future<IspDuePage> loadIspDues(IspDueQuery query);
+
+  /// Records one manual collection against a tenant invoice through the
+  /// atomic `record_tenant_payment` RPC: the invoice and customer are
+  /// re-verified and the amount re-validated INSIDE that server
+  /// transaction, and every result is a typed [RecordPaymentResult] — raw
+  /// backend errors are never surfaced. Fails closed without a verified
+  /// tenant-bound ISP workspace member holding the `payments.create`
+  /// permission.
+  Future<RecordPaymentResult> recordPayment(RecordPaymentRequest request);
+
+  /// Creates one customer in the authenticated tenant through the atomic
+  /// `create_tenant_customer` RPC: every field and the package link are
+  /// re-validated INSIDE that server transaction, the tenant id comes from
+  /// the caller's membership (never from the client), and every outcome is
+  /// a typed [CustomerMutationResult] — raw backend errors are never
+  /// surfaced. Fails closed without a verified tenant-bound ISP workspace
+  /// member holding the `customers.create` permission.
+  Future<CustomerMutationResult> createCustomer(CustomerMutationDraft draft);
+
+  /// Edits ONE tenant customer's profile fields through the atomic
+  /// `update_tenant_customer` RPC (row locked FOR UPDATE, tenant-scoped).
+  /// Status, user_id, tenant_id and created_at are never part of this
+  /// mutation — service status moves only through [setCustomerStatus].
+  Future<CustomerMutationResult> updateCustomer(
+    String customerId,
+    CustomerMutationDraft draft,
+  );
+
+  /// Changes one tenant customer's service status through the REUSED
+  /// `set_customer_service_status` RPC (migration 202610060013): the same
+  /// `can_manage('customers')`, feature, read-only and tenant gates plus
+  /// the audit trigger apply. This changes the service status only —
+  /// billing and payment history are never altered.
+  Future<CustomerMutationResult> setCustomerStatus(
+    String customerId,
+    String status,
+  );
+
+  /// All packages of the authenticated tenant for the customer form's
+  /// package picker (empty when the packages feature is off — the field
+  /// is optional server-side, so nothing is ever fabricated).
+  Future<List<Plan>> loadIspPackages();
+
+  /// One bounded, server-side filtered page of the tenant's staff through
+  /// the SECURITY DEFINER `tenant_staff_list` RPC (tenant always derived
+  /// from the caller's membership). Fails closed without a verified
+  /// tenant-bound ISP workspace member holding `staff.view`.
+  Future<IspStaffPage> loadIspStaff(IspStaffQuery query);
+
+  /// One staff member resolved from the same authorized list (bounded,
+  /// tenant-pinned): an id that is not part of the caller's tenant fails
+  /// closed with a not-found [PortalFailure] — existence never leaks.
+  Future<IspStaffSummary> loadIspStaffDetail(String staffId);
+
+  /// Adds/invites one staff member through the atomic `add_tenant_staff`
+  /// RPC: the identity must already be a verified, unassigned My ISP
+  /// account (NO password is ever collected), the tenant comes from the
+  /// caller's membership, and every outcome is a typed
+  /// [StaffMutationResult]. Fails closed without `staff.manage`.
+  Future<StaffMutationResult> addTenantStaff(StaffInviteDraft draft);
+
+  /// Updates ONE member's permission set through the atomic
+  /// `update_tenant_staff_permissions` RPC (self, owner, cross-tenant and
+  /// beyond-authority targets refused server-side).
+  Future<StaffMutationResult> updateStaffPermissions(
+    String staffId,
+    Set<String> permissions,
+  );
+
+  /// Enables/disables ONE member through the atomic
+  /// `set_tenant_staff_status` RPC — the membership AND profile flip
+  /// together, so a disabled member fails closed on the next backend call.
+  Future<StaffMutationResult> setStaffStatus(
+    String staffId, {
+    required bool enabled,
+  });
+
+  // ---------------------------------------------------------------------
+  // Phase 16: tenant-scoped reports. Every call aggregates SERVER-SIDE
+  // inside one SECURITY DEFINER RPC (bounded rows + exact totals), so the
+  // client never downloads production rows to compute a KPI. The tenant
+  // always comes from the caller's membership — report signatures carry no
+  // tenant parameter. Fails closed without a verified tenant-bound ISP
+  // workspace member holding `reports.view`.
+  // ---------------------------------------------------------------------
+
+  /// Collected money in the half-open range [range) (failed-set excluded,
+  /// the dashboard's exact rule) with method breakdown, daily trend and a
+  /// bounded 50-row preview.
+  Future<IspCollectionReport> loadIspCollectionReport(IspReportRange range);
+
+  /// Point-in-time outstanding balances as of the client's local today:
+  /// totals, age buckets (all/due today/overdue/7+/30+) and a bounded
+  /// preview. Settled and non-collectible invoices are never counted.
+  Future<IspDueReport> loadIspDueReport({String filter = 'all'});
+
+  /// Customer status totals, customers created inside [range) and the
+  /// package distribution / growth series for the same window.
+  Future<IspCustomerReport> loadIspCustomerReport(IspReportRange range);
+
+  /// Invoice money states for invoices billed in [range) (billed / paid /
+  /// partial / unpaid / overdue, collected against invoices and the
+  /// remaining balance), evaluated as of the client's local today.
+  Future<IspBillingReport> loadIspBillingReport(IspReportRange range);
+
+  /// Payment states in the half-open range [range): collected vs failed,
+  /// method / status / collector breakdowns and a bounded row preview.
+  Future<IspPaymentReport> loadIspPaymentReport(IspReportRange range);
+
+  /// Snapshot of package distribution: active customers per package, share
+  /// and the safely derived monthly recurring (price x active customers).
+  Future<IspPackageReport> loadIspPackageReport();
+
+  /// The optional staff activity report: audit rows inside [range) plus
+  /// actor/action summaries (bounded preview, 50 rows).
+  Future<IspActivityReport> loadIspActivityReport(IspReportRange range);
+
+  // ---------------------------------------------------------------------
+  // Phase 16 (platform): the Super Admin Reports overview. Platform-wide
+  // aggregates from `platform_read('overview')` plus the optional
+  // `platform_automation_health()` roll-up — NO tenant parameter, NO
+  // tenant rows. Fails closed without a resolved super-admin context
+  // holding `reports.view`; the backend `require_platform_permission`
+  // gate stays the real boundary.
+  // ---------------------------------------------------------------------
+
+  Future<PlatformReportOverview> loadPlatformReportOverview();
+
+  // ---------------------------------------------------------------------
+  // Phase 17: tenant-scoped Income & Expense bookkeeping. Every read and
+  // write runs through ONE gated SECURITY DEFINER RPC — the expense tables
+  // are revoked from the API roles — so the staff permission catalog is
+  // actually enforced server-side. The tenant always comes from the
+  // caller's membership; no expense signature carries a tenant parameter.
+  // Reads fail closed without `expenses.view`, writes without
+  // `expenses.create` / `expenses.edit` (admins are admitted by role).
+  // ---------------------------------------------------------------------
+
+  /// One bounded, server-side filtered page of expenses with the EXACT
+  /// total for the active filters (search / category / method / status /
+  /// optional window — never client-scanned).
+  Future<IspExpensePage> loadIspExpenses(IspExpenseQuery query);
+
+  /// Expense categories of this tenant (active only by default; archived
+  /// rows appear only when explicitly requested).
+  Future<List<IspExpenseCategory>> loadIspExpenseCategories({
+    bool includeArchived = false,
+  });
+
+  /// Expense side of the P&L: exact ACTIVE totals for the half-open range
+  /// with category / method / day slices and a bounded 50-row preview.
+  /// Voided rows are excluded everywhere — they are not money.
+  Future<IspExpenseReport> loadIspExpenseReport(IspReportRange range);
+
+  /// Create or edit ONE expense in a single atomic RPC (`p_id` null =
+  /// create). Validation runs on both sides; every outcome is a typed
+  /// result, never an exception for a business failure.
+  Future<ExpenseMutationResult> saveExpense(ExpenseDraft draft);
+
+  /// Move ONE expense to `void` (never a delete): it leaves every total
+  /// while the row and its audit trail stay. Repeating it is a no-op.
+  Future<ExpenseMutationResult> voidExpense(String expenseId);
+
+  /// Create (draft without id) or edit/archive ONE category.
+  Future<ExpenseMutationResult> saveExpenseCategory(
+    ExpenseCategoryDraft draft,
+  );
+}
+
+class ServiceUnavailable implements Exception {
+  const ServiceUnavailable();
+}
+
+/// Fails closed. No fabricated records, mutations, successful payments or URLs.
+class UnconnectedPortalService implements PortalService {
+  @override
+  Future<void> replyToTicket(String id, String message) =>
+      Future.error(const ServiceUnavailable());
+  @override
+  Future<void> signOut() async {}
+  @override
+  Future<void> authenticate(String identity, String password) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<void> resetPassword(String identity) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<DashboardData> dashboard() =>
+      Future<DashboardData>.error(const ServiceUnavailable());
+  @override
+  Future<Customer> profile() =>
+      Future<Customer>.error(const ServiceUnavailable());
+  @override
+  Future<Plan> currentPackage() =>
+      Future<Plan>.error(const ServiceUnavailable());
+  @override
+  Future<List<Plan>> packages() =>
+      Future<List<Plan>>.error(const ServiceUnavailable());
+  @override
+  Future<String> requestPackageChange(String packageId) =>
+      Future<String>.error(const ServiceUnavailable());
+  @override
+  Future<Bill> currentBill() => Future<Bill>.error(const ServiceUnavailable());
+  @override
+  Future<List<Invoice>> bills() =>
+      Future<List<Invoice>>.error(const ServiceUnavailable());
+  @override
+  Future<List<Payment>> payments() =>
+      Future<List<Payment>>.error(const ServiceUnavailable());
+  @override
+  Future<PaymentSession> requestPayment(PaymentRequest request) =>
+      Future<PaymentSession>.error(const ServiceUnavailable());
+  @override
+  Future<Usage> usage() => Future<Usage>.error(const ServiceUnavailable());
+  @override
+  Future<List<SupportTicket>> tickets() =>
+      Future<List<SupportTicket>>.error(const ServiceUnavailable());
+  @override
+  Future<TicketDetail> ticket(String id) =>
+      Future<TicketDetail>.error(const ServiceUnavailable());
+  @override
+  Future<String> createTicket(TicketDraft draft) =>
+      Future<String>.error(const ServiceUnavailable());
+  @override
+  Future<List<MaintenanceNotice>> maintenance() =>
+      Future<List<MaintenanceNotice>>.error(const ServiceUnavailable());
+  @override
+  Future<List<NotificationItem>> notifications() =>
+      Future<List<NotificationItem>>.error(const ServiceUnavailable());
+  @override
+  Future<void> markRead(String id) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<void> markAllRead() => Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<List<Offer>> offers() =>
+      Future<List<Offer>>.error(const ServiceUnavailable());
+  @override
+  Future<String> claimOffer(String id) =>
+      Future<String>.error(const ServiceUnavailable());
+  @override
+  Future<List<ServiceRequest>> serviceRequests() =>
+      Future<List<ServiceRequest>>.error(const ServiceUnavailable());
+  @override
+  Future<String> createServiceRequest(String type, String description) =>
+      Future<String>.error(const ServiceUnavailable());
+  @override
+  Future<ReferralInfo?> referral() =>
+      Future<ReferralInfo?>.error(const ServiceUnavailable());
+  @override
+  Future<EquipmentInfo?> equipment() =>
+      Future<EquipmentInfo?>.error(const ServiceUnavailable());
+  @override
+  Future<SupportConfiguration> configuration() =>
+      Future<SupportConfiguration>.error(const ServiceUnavailable());
+  @override
+  Future<String> requestConnection(NewConnectionDraft draft) =>
+      Future<String>.error(const ServiceUnavailable());
+  @override
+  Future<List<ConnectionRequest>> connectionRequests() =>
+      Future<List<ConnectionRequest>>.error(const ServiceUnavailable());
+  @override
+  Future<void> updateProfile(ProfileUpdate update) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<void> changePassword(String current, String next) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<void> updateNotificationPreferences(bool enabled) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<void> requestAccountDeletion(String reason) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<Uri> documentUrl(String id, {required bool receipt}) =>
+      Future<Uri>.error(const ServiceUnavailable());
+  @override
+  Future<String> uploadAttachment(List<int> bytes, String filename) =>
+      Future<String>.error(const ServiceUnavailable());
+  @override
+  Future<void> equipmentAction(String action, {String? newPassword}) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<IspDashboardSnapshot> loadIspDashboard() =>
+      Future<IspDashboardSnapshot>.error(const ServiceUnavailable());
+  @override
+  Future<IspCustomerPage> loadIspCustomers(IspCustomerQuery query) =>
+      Future<IspCustomerPage>.error(const ServiceUnavailable());
+  @override
+  Future<IspCustomerDetail> loadIspCustomerDetail(String customerId) =>
+      Future<IspCustomerDetail>.error(const ServiceUnavailable());
+  @override
+  Future<IspInvoicePage> loadIspInvoices(IspInvoiceQuery query) =>
+      Future<IspInvoicePage>.error(const ServiceUnavailable());
+  @override
+  Future<IspInvoiceDetail> loadIspInvoiceDetail(String invoiceId) =>
+      Future<IspInvoiceDetail>.error(const ServiceUnavailable());
+  @override
+  Future<IspPaymentPage> loadIspPayments(IspPaymentQuery query) =>
+      Future<IspPaymentPage>.error(const ServiceUnavailable());
+  @override
+  Future<IspPaymentDetail> loadIspPaymentDetail(String paymentId) =>
+      Future<IspPaymentDetail>.error(const ServiceUnavailable());
+  @override
+  Future<IspDuePage> loadIspDues(IspDueQuery query) =>
+      Future<IspDuePage>.error(const ServiceUnavailable());
+  @override
+  Future<RecordPaymentResult> recordPayment(RecordPaymentRequest request) =>
+      Future<RecordPaymentResult>.error(const ServiceUnavailable());
+  @override
+  Future<CustomerMutationResult> createCustomer(CustomerMutationDraft draft) =>
+      Future<CustomerMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<CustomerMutationResult> updateCustomer(
+    String customerId,
+    CustomerMutationDraft draft,
+  ) => Future<CustomerMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<CustomerMutationResult> setCustomerStatus(
+    String customerId,
+    String status,
+  ) => Future<CustomerMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<List<Plan>> loadIspPackages() =>
+      Future<List<Plan>>.error(const ServiceUnavailable());
+  @override
+  Future<IspStaffPage> loadIspStaff(IspStaffQuery query) =>
+      Future<IspStaffPage>.error(const ServiceUnavailable());
+  @override
+  Future<IspStaffSummary> loadIspStaffDetail(String staffId) =>
+      Future<IspStaffSummary>.error(const ServiceUnavailable());
+  @override
+  Future<StaffMutationResult> addTenantStaff(StaffInviteDraft draft) =>
+      Future<StaffMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<StaffMutationResult> updateStaffPermissions(
+    String staffId,
+    Set<String> permissions,
+  ) => Future<StaffMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<StaffMutationResult> setStaffStatus(
+    String staffId, {
+    required bool enabled,
+  }) => Future<StaffMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<IspCollectionReport> loadIspCollectionReport(IspReportRange range) =>
+      Future<IspCollectionReport>.error(const ServiceUnavailable());
+  @override
+  Future<IspDueReport> loadIspDueReport({String filter = 'all'}) =>
+      Future<IspDueReport>.error(const ServiceUnavailable());
+  @override
+  Future<IspCustomerReport> loadIspCustomerReport(IspReportRange range) =>
+      Future<IspCustomerReport>.error(const ServiceUnavailable());
+  @override
+  Future<IspBillingReport> loadIspBillingReport(IspReportRange range) =>
+      Future<IspBillingReport>.error(const ServiceUnavailable());
+  @override
+  Future<IspPaymentReport> loadIspPaymentReport(IspReportRange range) =>
+      Future<IspPaymentReport>.error(const ServiceUnavailable());
+  @override
+  Future<IspPackageReport> loadIspPackageReport() =>
+      Future<IspPackageReport>.error(const ServiceUnavailable());
+  @override
+  Future<IspActivityReport> loadIspActivityReport(IspReportRange range) =>
+      Future<IspActivityReport>.error(const ServiceUnavailable());
+  @override
+  Future<PlatformReportOverview> loadPlatformReportOverview() =>
+      Future<PlatformReportOverview>.error(const ServiceUnavailable());
+  @override
+  Future<IspExpensePage> loadIspExpenses(IspExpenseQuery query) =>
+      Future<IspExpensePage>.error(const ServiceUnavailable());
+  @override
+  Future<List<IspExpenseCategory>> loadIspExpenseCategories({
+    bool includeArchived = false,
+  }) => Future<List<IspExpenseCategory>>.error(const ServiceUnavailable());
+  @override
+  Future<IspExpenseReport> loadIspExpenseReport(IspReportRange range) =>
+      Future<IspExpenseReport>.error(const ServiceUnavailable());
+  @override
+  Future<ExpenseMutationResult> saveExpense(ExpenseDraft draft) =>
+      Future<ExpenseMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<ExpenseMutationResult> voidExpense(String expenseId) =>
+      Future<ExpenseMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<ExpenseMutationResult> saveExpenseCategory(
+    ExpenseCategoryDraft draft,
+  ) => Future<ExpenseMutationResult>.error(const ServiceUnavailable());
+}

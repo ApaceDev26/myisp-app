@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+
+import 'core/theme/app_theme.dart';
+import 'core/mock/mock_repository.dart';
+import 'core/services/snapshot_repository.dart';
+import 'core/services/app_state.dart';
+import 'features/auth/login_screen.dart';
+import 'navigation/app_shell.dart';
+
+void main() => runApp(const ApaceApp());
+
+class ApaceApp extends StatefulWidget {
+  const ApaceApp({
+    super.key,
+    this.demoMode = const bool.fromEnvironment('DEMO_MODE'),
+  });
+  final bool demoMode;
+  @override
+  State<ApaceApp> createState() => _ApaceAppState();
+}
+
+class _ApaceAppState extends State<ApaceApp> {
+  late final state = AppState(
+    widget.demoMode ? MockRepository() : SnapshotRepository(),
+    demoMode: widget.demoMode,
+  );
+  @override
+  void dispose() {
+    state.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppScope(
+    state: state,
+    child: MaterialApp(
+      title: 'My ISP',
+      debugShowCheckedModeBanner: false,
+      theme: appTheme(),
+      builder: (context, child) => ColoredBox(
+        color: AppColors.background,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: child!,
+          ),
+        ),
+      ),
+      home: ListenableBuilder(
+        listenable: state,
+        builder: (context, _) =>
+            state.signedIn ? const AppShell() : const LoginScreen(),
+      ),
+    ),
+  );
+}
