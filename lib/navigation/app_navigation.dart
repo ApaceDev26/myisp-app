@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../core/models/isp_staff.dart';
 import '../core/models/user_context.dart';
 import '../features/billing/isp_billing_screen.dart';
 import '../features/customers/customers_screen.dart';
 import '../features/due/isp_due_screen.dart';
 import '../features/dashboard/isp_dashboard_screen.dart';
 import '../features/expenses/expenses_screen.dart';
+import '../features/finance/finance_workspace_screen.dart';
 import '../features/payments/isp_payments_screen.dart';
 import '../features/payments/record_payment_selector_screen.dart';
 import '../features/reports/platform_reports_screen.dart';
@@ -308,6 +310,22 @@ abstract final class RoleNavigationConfig {
       requiredFeature: 'support_tickets',
       section: 'Operations',
       screenBuilder: _module('Support'),
+    ),
+    AppNavigationItem(
+      id: 'tenant.finance',
+      label: 'Finance',
+      icon: Icons.account_balance_outlined,
+      allowedRoles: const {AppRole.ispAdmin, AppRole.ispEmployee},
+      // Entry = the finance gate: `income.view` for staff (owners are
+      // admitted by role itself, like the backend's owner/admin
+      // authority), plus the tenant's `billing` entitlement — the exact
+      // mirror of the web Finance workspace. Inside, the
+      // `tenant_finance_context` read decides which tabs exist, and every
+      // RPC re-checks its own PostgreSQL gate regardless.
+      requiredPermission: IspStaffPermissions.incomeView,
+      requiredFeature: 'billing',
+      section: 'Insights',
+      screenBuilder: (_) => const FinanceWorkspaceScreen(),
     ),
     AppNavigationItem(
       id: 'tenant.reports',

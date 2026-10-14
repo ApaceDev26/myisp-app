@@ -210,6 +210,11 @@ void main() {
       'tenant.expenses',
       'tenant.staff',
       'tenant.support',
+      // Finance: owner/admin are admitted by role itself (like the
+      // backend's owner/admin authority); employees additionally need the
+      // exact `income.view` grant, so the staff fixture below stays
+      // finance-free.
+      'tenant.finance',
       'tenant.reports',
       'tenant.notifications',
       'tenant.settings',

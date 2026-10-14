@@ -10,6 +10,7 @@ import '../models/isp_customers.dart';
 import '../models/isp_dashboard.dart';
 import '../models/isp_due.dart';
 import '../models/isp_expenses.dart';
+import '../models/isp_finance.dart';
 import '../models/isp_payments.dart';
 import '../models/isp_record_payment.dart';
 import '../models/isp_reports.dart';
@@ -357,7 +358,15 @@ class SupabasePortalService extends UnconnectedPortalService
   /// without a verified tenant and staff without [permission] all fail
   /// closed here. The navigation [RouteGuard] stays authoritative for
   /// routing; this is the data-layer defense in depth behind it.
-  Future<void> _adminGuard({String permission = 'dashboard.view'}) async {
+  ///
+  /// [anyOfPermissions] expresses an OR gate (e.g. `finance_view_tenant`
+  /// = expenses.view OR income.view): staff pass when they hold AT LEAST
+  /// ONE of the listed keys. When both are given, [permission] still
+  /// applies to its own check — so pass only one of the two.
+  Future<void> _adminGuard({
+    String permission = 'dashboard.view',
+    Set<String>? anyOfPermissions,
+  }) async {
     final context = _context;
     if (context == null ||
         !context.isResolved ||
@@ -370,8 +379,12 @@ class SupabasePortalService extends UnconnectedPortalService
       throw const PortalFailure('Please sign in again.');
     }
     // Staff need the very permission the route already requires; a missing
-    // permission payload means deny-all, exactly like the guard.
-    if (context.role.requiresExplicitPermission && !context.can(permission)) {
+    // permission payload means deny-all, exactly like the guard. With
+    // [anyOfPermissions] the check mirrors the backend's OR gate instead.
+    final staffHolds = anyOfPermissions != null
+        ? anyOfPermissions.any(context.can)
+        : context.can(permission);
+    if (context.role.requiresExplicitPermission && !staffHolds) {
       throw const PortalFailure(
         'You do not have permission to open this section.',
       );
@@ -3041,7 +3054,7 @@ class SupabasePortalService extends UnconnectedPortalService
     final limit = query.limit <= 0 ? IspExpenseQuery.pageSize : query.limit;
     final categoryId = query.categoryId?.trim() ?? '';
     final term = query.search.trim();
-    final envelope = await _expenseEnvelope('tenant_expense_list', {
+    final params = <String, dynamic>{
       'p_from': query.from?.toUtc().toIso8601String(),
       'p_to': query.to?.toUtc().toIso8601String(),
       'p_category_id': categoryId.isEmpty ? null : categoryId,
@@ -3050,7 +3063,18 @@ class SupabasePortalService extends UnconnectedPortalService
       'p_search': term.isEmpty ? null : term,
       'p_limit': limit,
       'p_offset': offset,
-    }, permission: ExpenseAccess.viewPermission);
+    };
+    // The approval filter exists on the 202610090002 signature only and
+    // defaults to 'all' server-side, so it is added ONLY when actually
+    // narrowing (the approval queue's query) — every other call site
+    // keeps the exact pre-approval request shape.
+    final approval = query.approvalFilter;
+    if (approval != null) params['p_approval'] = approval;
+    final envelope = await _expenseEnvelope(
+      'tenant_expense_list',
+      params,
+      permission: ExpenseAccess.viewPermission,
+    );
     final rows = [
       for (final row in _expenseRows(envelope['rows'])) IspExpense.fromRow(row),
     ];
@@ -3183,6 +3207,633 @@ class SupabasePortalService extends UnconnectedPortalService
         fallback: 'The category could not be saved. Please try again.',
       );
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Phase 17: the tenant Finance workspace — accounts, income books, the
+  // approval decision, the true tenant P&L and the read-only journal.
+  //
+  // Every call is ONE gated SECURITY DEFINER RPC (migration 202610090002 /
+  // 0003) — the finance tables are revoked from the API roles, so there is
+  // no table fallback to drift into. Reads throw [PortalFailure] (the
+  // screens render the standard retry state); mutations always come back
+  // as a typed result, because the backend answers business failures as
+  // `{ok:false, code}`. Permission checks run BEFORE the RPC where the
+  // client can know them (zero backend calls for a caller without the
+  // grant), and PostgreSQL re-checks the same gate on every single call —
+  // the client check is convenience, never the boundary.
+  // ---------------------------------------------------------------------------
+
+  /// Guard → one RPC → generation check → envelope (finance twin of
+  /// [_expenseEnvelope] with the finance error copy).
+  Future<Map<String, dynamic>> _financeEnvelope(
+    String rpc,
+    Map<String, dynamic> params, {
+    required String permission,
+  }) async {
+    await _adminGuard(permission: permission);
+    return _financeCall(rpc, params);
+  }
+
+  /// One generation-checked RPC → envelope, without its own guard (the
+  /// caller already ran the matching gate).
+  Future<Map<String, dynamic>> _financeCall(
+    String rpc,
+    Map<String, dynamic> params,
+  ) async {
+    final generation = _generation;
+    final response = await _rpc(rpc, params);
+    if (generation != _generation) {
+      throw const PortalFailure('Session changed. Please retry.');
+    }
+    final envelope = _asMap(response);
+    if (envelope == null) {
+      throw const PortalFailure(
+        'Finance data is unavailable right now. Please retry.',
+      );
+    }
+    return envelope;
+  }
+
+  /// Null/empty id → null, so a create draft can never send an empty
+  /// string into a uuid parameter.
+  static String? _uuidOrNull(String? id) {
+    final value = id?.trim() ?? '';
+    return value.isEmpty ? null : value;
+  }
+
+  /// True for the backend's hard authorization failures. Deliberately
+  /// message-checked on top of 42501: that code also carries HONEST data
+  /// failures like `Payment account not found`, which must not be
+  /// misreported as a permission problem.
+  static bool _isDenied(Object error) {
+    if (error is PortalFailure) {
+      final message = error.message.toLowerCase();
+      return message.contains('permission') || message.contains('sign in');
+    }
+    if (error is PostgrestException) {
+      final code = error.code ?? '';
+      final message = error.message.toLowerCase();
+      return code == '401' ||
+          code == '403' ||
+          code == 'PGRST301' ||
+          (code == '42501' &&
+              (message.contains('permission denied') ||
+                  message.contains('authentication required') ||
+                  message.contains('forbidden')));
+    }
+    return false;
+  }
+
+  /// Safe copy for a hard failure: [PortalFailure] messages are already
+  /// user-facing; everything else keeps the scope-specific fallback —
+  /// never a raw backend error.
+  static String _safeOrFallback(Object error, String fallback) =>
+      error is PortalFailure && !_isDenied(error) ? error.message : fallback;
+
+  @override
+  Future<IspFinanceContext> loadIspFinanceContext() async {
+    // `finance_view_tenant()`: owner/admin OR expenses.view OR income.view.
+    await _adminGuard(
+      anyOfPermissions: const {
+        IspStaffPermissions.expensesView,
+        IspStaffPermissions.incomeView,
+      },
+    );
+    final envelope = await _financeCall('tenant_finance_context', const {});
+    final context = IspFinanceContext.fromEnvelope(envelope);
+    if (!context.isUsable) {
+      throw const PortalFailure(
+        'The finance workspace needs an active staff membership with income '
+        'or expense viewing rights. Contact your ISP administrator.',
+      );
+    }
+    return context;
+  }
+
+  @override
+  Future<List<IspFinanceAccount>> loadIspFinanceAccounts({
+    bool includeArchived = false,
+  }) async {
+    // Read gate is `finance_view_tenant()`: owner/admin OR expenses.view
+    // OR income.view — the guard runs in its OR form so an income-only
+    // employee is admitted exactly like the backend admits them.
+    await _adminGuard(
+      anyOfPermissions: const {
+        IspStaffPermissions.expensesView,
+        IspStaffPermissions.incomeView,
+      },
+    );
+    final envelope = await _financeCall('tenant_finance_accounts', {
+      'p_include_archived': includeArchived,
+    });
+    return _accountsFrom(envelope);
+  }
+
+  List<IspFinanceAccount> _accountsFrom(Map<String, dynamic> envelope) {
+    if (envelope['ok'] != true) {
+      throw PortalFailure(
+        envelope['message']?.toString().trim().isNotEmpty == true
+            ? envelope['message'].toString().trim()
+            : 'Accounts are unavailable right now. Please retry.',
+      );
+    }
+    return [
+      for (final row in _expenseRows(envelope['accounts']))
+        IspFinanceAccount.fromRow(row),
+    ];
+  }
+
+  @override
+  Future<AccountMutationResult> saveFinanceAccount(
+    FinanceAccountDraft draft,
+  ) async {
+    final normalized = draft.sanitized();
+    final validation = normalized.validate();
+    if (validation != null) {
+      return AccountMutationResult(
+        state: AccountMutationState.validationFailed,
+        message: validation,
+      );
+    }
+    // `require_finance_admin()` = owner/admin authority ONLY (grants never
+    // widen it): a caller without it issues ZERO backend calls.
+    if (!FinanceAccess.canManageAccounts(_context)) {
+      return AccountMutationResult.denied();
+    }
+    try {
+      final envelope = await _financeEnvelope('tenant_finance_account_save', {
+        'p_id': _uuidOrNull(normalized.id),
+        'p_name': normalized.name,
+        'p_kind': normalized.kind,
+        'p_opening_cents': normalized.isCreate ? normalized.openingCents : null,
+        'p_overdraft_cents': normalized.overdraftCents,
+        'p_active': normalized.active,
+      }, permission: IspStaffPermissions.dashboardView);
+      return AccountMutationResult.fromEnvelope(envelope);
+    } catch (error) {
+      if (_isDenied(error)) return AccountMutationResult.denied();
+      return AccountMutationResult(
+        state: AccountMutationState.backendError,
+        message: _safeOrFallback(
+          error,
+          'The account could not be saved. Please try again.',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<AccountMutationResult> setExpenseApprovalRequired({
+    required bool required,
+  }) async {
+    // Same owner/admin-only gate as the account writes.
+    if (!FinanceAccess.canManageAccounts(_context)) {
+      return AccountMutationResult.denied();
+    }
+    try {
+      final envelope = await _financeEnvelope('tenant_finance_settings', {
+        'p_approval_required': required,
+      }, permission: IspStaffPermissions.dashboardView);
+      return AccountMutationResult.fromEnvelope(envelope);
+    } catch (error) {
+      if (_isDenied(error)) return AccountMutationResult.denied();
+      return AccountMutationResult(
+        state: AccountMutationState.backendError,
+        message: _safeOrFallback(
+          error,
+          'The approval setting could not be saved. Please try again.',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<List<IspIncomeCategory>> loadIspIncomeCategories({
+    bool includeArchived = false,
+  }) async {
+    final envelope = await _financeEnvelope('tenant_income_categories', {
+      'p_include_archived': includeArchived,
+    }, permission: IspStaffPermissions.incomeView);
+    if (envelope['ok'] != true) {
+      throw const PortalFailure(
+        'Income categories are unavailable right now. Please retry.',
+      );
+    }
+    return [
+      for (final row in _expenseRows(envelope['categories']))
+        IspIncomeCategory.fromRow(row),
+    ];
+  }
+
+  @override
+  Future<IncomeMutationResult> saveIncomeCategory(
+    IncomeCategoryDraft draft,
+  ) async {
+    final normalized = draft.sanitized();
+    final validation = normalized.validate();
+    if (validation != null) {
+      return IncomeMutationResult(
+        state: IncomeMutationState.validationFailed,
+        message: validation,
+      );
+    }
+    try {
+      final envelope = await _financeEnvelope(
+        'tenant_income_category_save',
+        {
+          'p_id': _uuidOrNull(normalized.id),
+          'p_name': normalized.name,
+          'p_description': normalized.description?.isEmpty == true
+              ? null
+              : normalized.description,
+          'p_active': normalized.active,
+        },
+        permission: normalized.isCreate
+            ? IspStaffPermissions.incomeCreate
+            : IspStaffPermissions.incomeEdit,
+      );
+      return IncomeMutationResult.fromEnvelope(envelope);
+    } catch (error) {
+      return IncomeMutationResult(
+        state: _isDenied(error)
+            ? IncomeMutationState.unauthorized
+            : IncomeMutationState.backendError,
+        message: _isDenied(error)
+            ? 'You do not have permission to manage income categories. '
+                  'Contact your ISP administrator.'
+            : _safeOrFallback(
+                error,
+                'The category could not be saved. Please try again.',
+              ),
+      );
+    }
+  }
+
+  @override
+  Future<IspIncomePage> loadIspIncomes(IspIncomeQuery query) async {
+    final offset = query.offset < 0 ? 0 : query.offset;
+    final limit = query.limit <= 0 ? IspIncomeQuery.pageSize : query.limit;
+    final categoryId = query.categoryId?.trim() ?? '';
+    final accountId = query.accountId?.trim() ?? '';
+    final term = query.search.trim();
+    final envelope = await _financeEnvelope('tenant_income_list', {
+      'p_from': query.from?.toUtc().toIso8601String(),
+      'p_to': query.to?.toUtc().toIso8601String(),
+      'p_category_id': categoryId.isEmpty ? null : categoryId,
+      'p_method': query.method?.trim(),
+      'p_account_id': accountId.isEmpty ? null : accountId,
+      'p_status': query.status.rpcValue,
+      'p_search': term.isEmpty ? null : term,
+      'p_limit': limit,
+      'p_offset': offset,
+    }, permission: IspStaffPermissions.incomeView);
+    if (envelope['ok'] != true) {
+      throw const PortalFailure(
+        'Income is unavailable right now. Please retry.',
+      );
+    }
+    final rows = [
+      for (final row in _expenseRows(envelope['rows'])) IspIncome.fromRow(row),
+    ];
+    // Exact count for the active filters; -1 when the backend did not
+    // supply one, so the UI falls back to the loaded row count instead of
+    // inventing a total.
+    final totalRaw = envelope['total'];
+    final exactTotal = totalRaw is num
+        ? totalRaw.toInt()
+        : int.tryParse(totalRaw?.toString() ?? '') ?? -1;
+    return IspIncomePage(
+      incomes: rows,
+      total: exactTotal,
+      offset: offset,
+      hasMore: exactTotal >= 0 && offset + rows.length < exactTotal,
+    );
+  }
+
+  @override
+  Future<IncomeMutationResult> saveIncome(IncomeDraft draft) async {
+    final normalized = draft.sanitized();
+    final validation = normalized.validate();
+    if (validation != null) {
+      return IncomeMutationResult(
+        state: IncomeMutationState.validationFailed,
+        message: validation,
+      );
+    }
+    try {
+      final envelope = await _financeEnvelope(
+        'tenant_income_save',
+        {
+          'p_id': _uuidOrNull(normalized.id),
+          'p_category_id': _uuidOrNull(normalized.categoryId),
+          'p_amount_cents': normalized.amountCents,
+          'p_method': normalized.method,
+          'p_account_id': _uuidOrNull(normalized.accountId),
+          'p_received_at': normalized.receivedAt.toUtc().toIso8601String(),
+          'p_description': normalized.description,
+          'p_reference': normalized.reference?.isEmpty == true
+              ? null
+              : normalized.reference,
+          'p_note': normalized.note?.isEmpty == true ? null : normalized.note,
+        },
+        permission: normalized.isCreate
+            ? IspStaffPermissions.incomeCreate
+            : IspStaffPermissions.incomeEdit,
+      );
+      return IncomeMutationResult.fromEnvelope(envelope);
+    } catch (error) {
+      return IncomeMutationResult(
+        state: _isDenied(error)
+            ? IncomeMutationState.unauthorized
+            : IncomeMutationState.backendError,
+        message: _isDenied(error)
+            ? 'You do not have permission to manage income. '
+                  'Contact your ISP administrator.'
+            : _safeOrFallback(
+                error,
+                'The income could not be saved. Please try again.',
+              ),
+      );
+    }
+  }
+
+  @override
+  Future<IncomeMutationResult> voidIncome(String incomeId) async {
+    final id = incomeId.trim();
+    if (!CustomerMutationRules.isUuid(id)) {
+      return const IncomeMutationResult(
+        state: IncomeMutationState.notFound,
+        message: 'Income not found or no longer available.',
+      );
+    }
+    try {
+      final envelope = await _financeEnvelope('tenant_income_void', {
+        'p_id': id,
+      }, permission: IspStaffPermissions.incomeEdit);
+      return IncomeMutationResult.fromEnvelope(envelope);
+    } catch (error) {
+      return IncomeMutationResult(
+        state: _isDenied(error)
+            ? IncomeMutationState.unauthorized
+            : IncomeMutationState.backendError,
+        message: _isDenied(error)
+            ? 'You do not have permission to manage income. '
+                  'Contact your ISP administrator.'
+            : _safeOrFallback(
+                error,
+                'The income could not be voided. Please try again.',
+              ),
+      );
+    }
+  }
+
+  @override
+  Future<IspPnlReport> loadIspPnlReport(IspReportRange range) async {
+    // Mirror the TRIPLE gate of `tenant_pnl_report` (reports.view AND
+    // expenses.view AND income.view) BEFORE any call, so a staff member
+    // missing one grant issues ZERO backend requests. Admins pass all
+    // three by owner/admin authority, exactly like the backend.
+    final context = _context;
+    if (context != null &&
+        context.isResolved &&
+        context.role.requiresExplicitPermission &&
+        !(context.can(IspStaffPermissions.reportsView) &&
+            context.can(IspStaffPermissions.expensesView) &&
+            context.can(IspStaffPermissions.incomeView))) {
+      throw const PortalFailure(
+        'You do not have permission to view profit & loss. It needs the '
+        'reports, expenses and income grants.',
+      );
+    }
+    final envelope = await _financeEnvelope('tenant_pnl_report', {
+      'p_from': range.fromUtcIso,
+      'p_to': range.toUtcIso,
+      'p_offset_minutes': range.offsetMinutes,
+    }, permission: IspStaffPermissions.reportsView);
+    if (envelope['ok'] != true) {
+      throw const PortalFailure(
+        'Profit & loss is unavailable for this range. Please retry or '
+        'choose another range.',
+      );
+    }
+    return IspPnlReport.fromEnvelope(envelope);
+  }
+
+  @override
+  Future<ApprovalMutationResult> decideExpense(
+    String expenseId, {
+    required ExpenseDecision decision,
+    String? note,
+  }) async {
+    final id = expenseId.trim();
+    if (!CustomerMutationRules.isUuid(id)) {
+      return const ApprovalMutationResult(
+        state: ApprovalMutationState.notFound,
+        message: 'Expense not found or no longer available.',
+      );
+    }
+    // `require_expenses('expenses.approve')` — without the grant (and
+    // without owner/admin authority) ZERO backend calls are issued. The
+    // backend independently refuses any row the caller may not decide;
+    // its row-level policy stays the real boundary for self-approval.
+    if (!FinanceAccess.canApprove(_context)) {
+      return ApprovalMutationResult.denied();
+    }
+    final trimmedNote = note?.trim() ?? '';
+    try {
+      final envelope = await _financeEnvelope('tenant_expense_approve', {
+        'p_id': id,
+        'p_decision': decision == ExpenseDecision.approve
+            ? 'approve'
+            : 'reject',
+        'p_note': trimmedNote.isEmpty ? null : trimmedNote,
+      }, permission: IspStaffPermissions.expensesApprove);
+      return ApprovalMutationResult.fromEnvelope(envelope);
+    } catch (error) {
+      if (_isDenied(error)) return ApprovalMutationResult.denied();
+      return ApprovalMutationResult(
+        state: ApprovalMutationState.backendError,
+        message: _safeOrFallback(
+          error,
+          'The decision could not be saved. Please try again.',
+        ),
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Ledger: the authorized journal. Each active source is fetched in
+  // ≤100-row chunks up to the merged window (top-K of a merge of two
+  // date-sorted lists is always contained in the top-K of each list),
+  // merged date-descending, then sliced to the requested page. Totals are
+  // the two EXACT backend counts — summed, never re-counted client-side.
+  // ---------------------------------------------------------------------
+
+  /// Top-[needed] income rows under the ledger filters, chunked at the
+  /// backend's 100-row cap. Returns (rows, exactTotal).
+  Future<(List<IspIncome>, int)> _ledgerIncome(
+    IspLedgerQuery query,
+    int needed,
+  ) async {
+    final rows = <IspIncome>[];
+    var total = -1;
+    final term = query.search.trim();
+    while (rows.length < needed) {
+      final envelope = await _financeEnvelope('tenant_income_list', {
+        'p_from': query.from?.toUtc().toIso8601String(),
+        'p_to': query.to?.toUtc().toIso8601String(),
+        // The account filter exists on the income book ONLY — never
+        // pretended for expense rows.
+        'p_account_id': query.scope == IspLedgerScope.income
+            ? _uuidOrNull(query.accountId)
+            : null,
+        'p_status': 'all',
+        'p_search': term.isEmpty ? null : term,
+        'p_limit': (needed - rows.length).clamp(1, 100),
+        'p_offset': rows.length,
+      }, permission: IspStaffPermissions.incomeView);
+      if (envelope['ok'] != true) {
+        throw const PortalFailure(
+          'Income is unavailable right now. Please retry.',
+        );
+      }
+      if (total < 0) {
+        final totalRaw = envelope['total'];
+        total = totalRaw is num
+            ? totalRaw.toInt()
+            : int.tryParse(totalRaw?.toString() ?? '') ?? -1;
+      }
+      final chunk = [
+        for (final row in _expenseRows(envelope['rows']))
+          IspIncome.fromRow(row),
+      ];
+      if (chunk.isEmpty) break;
+      rows.addAll(chunk);
+      if (total >= 0 && rows.length >= total) break;
+    }
+    return (rows, total);
+  }
+
+  /// Top-[needed] expense rows under the ledger filters (same chunking).
+  /// Returns (rows, exactTotal).
+  Future<(List<IspExpense>, int)> _ledgerExpenses(
+    IspLedgerQuery query,
+    int needed,
+  ) async {
+    final rows = <IspExpense>[];
+    var total = -1;
+    final term = query.search.trim();
+    while (rows.length < needed) {
+      final envelope = await _financeEnvelope('tenant_expense_list', {
+        'p_from': query.from?.toUtc().toIso8601String(),
+        'p_to': query.to?.toUtc().toIso8601String(),
+        'p_status': 'all',
+        'p_search': term.isEmpty ? null : term,
+        'p_limit': (needed - rows.length).clamp(1, 100),
+        'p_offset': rows.length,
+      }, permission: IspStaffPermissions.expensesView);
+      if (envelope['ok'] != true) {
+        throw const PortalFailure(
+          'Expenses are unavailable right now. Please retry.',
+        );
+      }
+      if (total < 0) {
+        final totalRaw = envelope['total'];
+        total = totalRaw is num
+            ? totalRaw.toInt()
+            : int.tryParse(totalRaw?.toString() ?? '') ?? -1;
+      }
+      final chunk = [
+        for (final row in _expenseRows(envelope['rows']))
+          IspExpense.fromRow(row),
+      ];
+      if (chunk.isEmpty) break;
+      rows.addAll(chunk);
+      if (total >= 0 && rows.length >= total) break;
+    }
+    return (rows, total);
+  }
+
+  @override
+  Future<IspLedgerPage> loadIspLedger(IspLedgerQuery query) async {
+    final offset = query.offset < 0 ? 0 : query.offset;
+    final limit = query.limit <= 0 ? IspLedgerQuery.pageSize : query.limit;
+    if (offset > IspLedgerQuery.maxOffset) {
+      throw const PortalFailure(
+        'This is as far back as the journal pages. Narrow the date range '
+        'to reach older records.',
+      );
+    }
+    final wantIncome = query.scope != IspLedgerScope.expense;
+    final wantExpense = query.scope != IspLedgerScope.income;
+
+    // Guards FIRST: a caller missing a book's grant issues ZERO row calls
+    // for that book, and the combined scope fails closed rather than
+    // showing a partial journal.
+    if (wantIncome) {
+      await _adminGuard(permission: IspStaffPermissions.incomeView);
+    }
+    if (wantExpense) {
+      await _adminGuard(permission: IspStaffPermissions.expensesView);
+    }
+
+    final needed = offset + limit;
+    final income = wantIncome
+        ? await _ledgerIncome(query, needed)
+        : (<IspIncome>[], 0);
+    final expense = wantExpense
+        ? await _ledgerExpenses(query, needed)
+        : (<IspExpense>[], 0);
+
+    // Merge the two date-descending streams. Ties (and missing dates)
+    // resolve deterministically — income before expense — so the order is
+    // stable across reloads.
+    final merged = <IspLedgerEntry>[];
+    var i = 0;
+    var j = 0;
+    final incomes = income.$1;
+    final expenses = expense.$1;
+    while (i < incomes.length || j < expenses.length) {
+      final takeIncome =
+          j >= expenses.length ||
+          (i < incomes.length &&
+              _occursFirst(incomes[i].receivedAt, expenses[j].spentAt));
+      if (takeIncome) {
+        merged.add(IspLedgerEntry.fromIncome(incomes[i++]));
+      } else {
+        merged.add(IspLedgerEntry.fromExpense(expenses[j++]));
+      }
+    }
+    final pageEntries = offset >= merged.length
+        ? <IspLedgerEntry>[]
+        : merged.skip(offset).take(limit).toList();
+
+    // Exact combined total — the sum of the two EXACT backend counts.
+    // A missing count on either side yields -1 (the UI falls back to the
+    // loaded row count instead of inventing a total).
+    final incomeTotal = income.$2;
+    final expenseTotal = expense.$2;
+    final total = (incomeTotal < 0 || expenseTotal < 0)
+        ? -1
+        : incomeTotal + expenseTotal;
+    return IspLedgerPage(
+      entries: pageEntries,
+      total: total,
+      offset: offset,
+      hasMore: total >= 0
+          ? offset + pageEntries.length < total
+          : pageEntries.length >= limit,
+    );
+  }
+
+  /// True when [a] (income) should sort before [b] (expense): later first,
+  /// ties and unknown dates on the income side first — a pure ordering
+  /// rule, never a value judgement.
+  static bool _occursFirst(DateTime? a, DateTime? b) {
+    if (a == null) return b == null;
+    if (b == null) return true;
+    return !a.isBefore(b);
   }
 
   Future<Map<String, dynamic>> _profile() async {

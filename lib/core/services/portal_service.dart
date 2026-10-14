@@ -4,6 +4,7 @@ import '../models/isp_customers.dart';
 import '../models/isp_dashboard.dart';
 import '../models/isp_due.dart';
 import '../models/isp_expenses.dart';
+import '../models/isp_finance.dart';
 import '../models/isp_payments.dart';
 import '../models/isp_record_payment.dart';
 import '../models/isp_reports.dart';
@@ -254,6 +255,86 @@ abstract class PortalService {
 
   /// Create (draft without id) or edit/archive ONE category.
   Future<ExpenseMutationResult> saveExpenseCategory(ExpenseCategoryDraft draft);
+
+  // ---------------------------------------------------------------------
+  // Phase 17: the tenant Finance workspace (accounts, income books, the
+  // approval decision, the true P&L and the read-only transaction
+  // journal). Every call is ONE gated SECURITY DEFINER RPC from
+  // migration 202610090002/0003 — the finance tables are revoked from
+  // the API roles, so there is no table fallback to drift into. The
+  // tenant always comes from the caller's membership; no signature
+  // carries a tenant parameter. Reads fail closed with the exact gate
+  // (`finance_view_tenant` / `require_expenses` / `require_reports`),
+  // infrastructure writes without owner/admin authority, and every
+  // write returns a typed result — never an exception for a business
+  // failure.
+  // ---------------------------------------------------------------------
+
+  /// One call that tells the finance UI what this staff member may see and
+  /// do (`tenant_finance_context`). Presentation only — every list RPC
+  /// re-checks the same grants inside PostgreSQL regardless.
+  Future<IspFinanceContext> loadIspFinanceContext();
+
+  /// The tenant's finance accounts (`tenant_finance_accounts`): derived
+  /// balances straight from the backend's posting path — the client never
+  /// recomputes one.
+  Future<List<IspFinanceAccount>> loadIspFinanceAccounts({
+    bool includeArchived = false,
+  });
+
+  /// Create/edit ONE finance account (`tenant_finance_account_save`) —
+  /// owner/admin authority only, enforced server-side AND refused before
+  /// any call client-side.
+  Future<AccountMutationResult> saveFinanceAccount(FinanceAccountDraft draft);
+
+  /// The tenant-local approval policy (`tenant_finance_settings`) —
+  /// owner/admin only; Platform Super Admin is never involved.
+  Future<AccountMutationResult> setExpenseApprovalRequired({
+    required bool required,
+  });
+
+  /// Income categories of this tenant (active only by default).
+  Future<List<IspIncomeCategory>> loadIspIncomeCategories({
+    bool includeArchived = false,
+  });
+
+  /// Create (draft without id) or edit/archive ONE income category.
+  Future<IncomeMutationResult> saveIncomeCategory(IncomeCategoryDraft draft);
+
+  /// One bounded, server-side filtered page of income with the EXACT total
+  /// for the active filters (`tenant_income_list`).
+  Future<IspIncomePage> loadIspIncomes(IspIncomeQuery query);
+
+  /// Create or edit ONE income entry in a single atomic RPC
+  /// (`tenant_income_save`): the create posts to the account exactly once,
+  /// an edit posts signed adjustments — history is never rewritten.
+  Future<IncomeMutationResult> saveIncome(IncomeDraft draft);
+
+  /// Move ONE income entry to `void` (never a delete): one compensating
+  /// posting, then frozen. Repeating it is a no-op success.
+  Future<IncomeMutationResult> voidIncome(String incomeId);
+
+  /// The TRUE tenant P&L (`tenant_pnl_report`): server-side income,
+  /// posted-expense and net aggregates with category and day breakdowns
+  /// for the half-open range — the client never composes a balance from a
+  /// partial row set.
+  Future<IspPnlReport> loadIspPnlReport(IspReportRange range);
+
+  /// Approve or reject ONE pending expense (`tenant_expense_approve`):
+  /// approval posts the deduction exactly once, rejection never posts, and
+  /// a repeated decision reports the existing outcome without moving money.
+  /// Requires `expenses.approve` (or owner/admin authority).
+  Future<ApprovalMutationResult> decideExpense(
+    String expenseId, {
+    required ExpenseDecision decision,
+    String? note,
+  });
+
+  /// One page of the read-only transaction journal: authorized income and
+  /// expense rows merged date-descending with exact combined totals.
+  /// Requires BOTH `income.view` and `expenses.view` for
+  /// [IspLedgerScope.all] (a partial journal would be dishonest).
+  Future<IspLedgerPage> loadIspLedger(IspLedgerQuery query);
 }
 
 class ServiceUnavailable implements Exception {
@@ -475,4 +556,46 @@ class UnconnectedPortalService implements PortalService {
   Future<ExpenseMutationResult> saveExpenseCategory(
     ExpenseCategoryDraft draft,
   ) => Future<ExpenseMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<IspFinanceContext> loadIspFinanceContext() =>
+      Future<IspFinanceContext>.error(const ServiceUnavailable());
+  @override
+  Future<List<IspFinanceAccount>> loadIspFinanceAccounts({
+    bool includeArchived = false,
+  }) => Future<List<IspFinanceAccount>>.error(const ServiceUnavailable());
+  @override
+  Future<AccountMutationResult> saveFinanceAccount(FinanceAccountDraft draft) =>
+      Future<AccountMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<AccountMutationResult> setExpenseApprovalRequired({
+    required bool required,
+  }) => Future<AccountMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<List<IspIncomeCategory>> loadIspIncomeCategories({
+    bool includeArchived = false,
+  }) => Future<List<IspIncomeCategory>>.error(const ServiceUnavailable());
+  @override
+  Future<IncomeMutationResult> saveIncomeCategory(IncomeCategoryDraft draft) =>
+      Future<IncomeMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<IspIncomePage> loadIspIncomes(IspIncomeQuery query) =>
+      Future<IspIncomePage>.error(const ServiceUnavailable());
+  @override
+  Future<IncomeMutationResult> saveIncome(IncomeDraft draft) =>
+      Future<IncomeMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<IncomeMutationResult> voidIncome(String incomeId) =>
+      Future<IncomeMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<IspPnlReport> loadIspPnlReport(IspReportRange range) =>
+      Future<IspPnlReport>.error(const ServiceUnavailable());
+  @override
+  Future<ApprovalMutationResult> decideExpense(
+    String expenseId, {
+    required ExpenseDecision decision,
+    String? note,
+  }) => Future<ApprovalMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<IspLedgerPage> loadIspLedger(IspLedgerQuery query) =>
+      Future<IspLedgerPage>.error(const ServiceUnavailable());
 }

@@ -560,7 +560,10 @@ void main() {
         reason: 'group ${group.title} must render',
       );
     }
-    expect(find.byType(SwitchListTile), findsNWidgets(18));
+    // Phase 17: the catalog grew by the four finance keys
+    // (expenses.approve + income.view/create/edit) — 18 → 22, matching
+    // the backend CHECK of migration 202610090002.
+    expect(find.byType(SwitchListTile), findsNWidgets(22));
     expect(find.text('Record payments'), findsOneWidget);
     expect(find.text('Manage staff'), findsOneWidget);
     for (final preset in StaffPermissionPresets.all) {
@@ -591,6 +594,10 @@ void main() {
       'expenses.view',
       'expenses.create',
       'expenses.edit',
+      'expenses.approve',
+      'income.view',
+      'income.create',
+      'income.edit',
     ]);
     // No duplicate variants like `customer.view` vs `customers.view`.
     expect(IspStaffPermissions.all, isNot(contains('customer.view')));

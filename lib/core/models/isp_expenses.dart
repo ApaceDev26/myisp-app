@@ -136,6 +136,7 @@ class IspExpenseQuery {
     this.categoryId,
     this.method,
     this.status = IspExpenseFilter.all,
+    this.approval,
     this.from,
     this.to,
     this.offset = 0,
@@ -150,6 +151,13 @@ class IspExpenseQuery {
   final String? method;
   final IspExpenseFilter status;
 
+  /// Optional approval-state filter for the `p_approval` parameter of
+  /// `tenant_expense_list` (migration 202610090002): one of
+  /// `not_required` / `pending` / `approved` / `rejected`. Null (or
+  /// `all`) sends NO parameter at all, so the request stays byte-identical
+  /// to the pre-approval contract the older call sites recorded.
+  final String? approval;
+
   /// Optional half-open local window (both null = all time).
   final DateTime? from;
   final DateTime? to;
@@ -158,6 +166,14 @@ class IspExpenseQuery {
 
   bool get hasWindow => from != null && to != null;
 
+  /// The exact `p_approval` value sent (null = the parameter is omitted).
+  String? get approvalFilter {
+    final value = approval?.trim().toLowerCase() ?? '';
+    if (value.isEmpty || value == 'all') return null;
+    const known = {'not_required', 'pending', 'approved', 'rejected'};
+    return known.contains(value) ? value : null;
+  }
+
   @override
   bool operator ==(Object other) =>
       other is IspExpenseQuery &&
@@ -165,6 +181,7 @@ class IspExpenseQuery {
       other.categoryId == categoryId &&
       other.method == method &&
       other.status == status &&
+      other.approval == approval &&
       other.from == from &&
       other.to == to &&
       other.offset == offset &&
@@ -176,6 +193,7 @@ class IspExpenseQuery {
     categoryId,
     method,
     status,
+    approval,
     from,
     to,
     Object.hash(offset, limit),

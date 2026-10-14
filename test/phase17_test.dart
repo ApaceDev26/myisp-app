@@ -699,17 +699,28 @@ void main() {
       );
     });
 
-    test('the permission catalog grew by exactly the three expense keys', () {
-      expect(IspStaffPermissions.all, hasLength(18));
+    test('the permission catalog matches the backend: expenses trio + the '
+        'four finance keys', () {
+      // 202610090002 extends the catalog from 18 to 22 keys in BOTH
+      // copies together: expenses.approve + income.view/create/edit.
+      expect(IspStaffPermissions.all, hasLength(22));
       expect(IspStaffPermissions.all.sublist(15), [
         'expenses.view',
         'expenses.create',
         'expenses.edit',
+        'expenses.approve',
+        'income.view',
+        'income.create',
+        'income.edit',
       ]);
       for (final key in const [
         'expenses.view',
         'expenses.create',
         'expenses.edit',
+        'expenses.approve',
+        'income.view',
+        'income.create',
+        'income.edit',
       ]) {
         expect(IspStaffPermissions.isKnown(key), isTrue);
         expect(StaffPermissionLabels.of(key), isNot(key));

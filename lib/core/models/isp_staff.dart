@@ -28,6 +28,10 @@ abstract final class IspStaffPermissions {
   static const String expensesView = 'expenses.view';
   static const String expensesCreate = 'expenses.create';
   static const String expensesEdit = 'expenses.edit';
+  static const String expensesApprove = 'expenses.approve';
+  static const String incomeView = 'income.view';
+  static const String incomeCreate = 'income.create';
+  static const String incomeEdit = 'income.edit';
 
   /// The full catalog, in the exact order the backend CHECK lists it.
   static const List<String> all = [
@@ -49,6 +53,10 @@ abstract final class IspStaffPermissions {
     expensesView,
     expensesCreate,
     expensesEdit,
+    expensesApprove,
+    incomeView,
+    incomeCreate,
+    incomeEdit,
   ];
 
   static bool isKnown(String key) => all.contains(key.trim().toLowerCase());
@@ -104,6 +112,10 @@ abstract final class StaffPermissionLabels {
     IspStaffPermissions.expensesView: 'View expenses',
     IspStaffPermissions.expensesCreate: 'Record expenses',
     IspStaffPermissions.expensesEdit: 'Edit & void expenses',
+    IspStaffPermissions.expensesApprove: 'Approve expenses',
+    IspStaffPermissions.incomeView: 'View income book',
+    IspStaffPermissions.incomeCreate: 'Record income',
+    IspStaffPermissions.incomeEdit: 'Edit & void income',
   };
 
   static String of(String id) => _labels[id] ?? id;
@@ -153,6 +165,18 @@ abstract final class StaffPermissionLabels {
       StaffPermissionEntry(
         IspStaffPermissions.expensesEdit,
         'Edit & void expenses',
+      ),
+      StaffPermissionEntry(
+        IspStaffPermissions.expensesApprove,
+        'Approve expenses',
+      ),
+    ]),
+    StaffPermissionGroup('Income', [
+      StaffPermissionEntry(IspStaffPermissions.incomeView, 'View income book'),
+      StaffPermissionEntry(IspStaffPermissions.incomeCreate, 'Record income'),
+      StaffPermissionEntry(
+        IspStaffPermissions.incomeEdit,
+        'Edit & void income',
       ),
     ]),
     StaffPermissionGroup('Support', [
@@ -256,6 +280,10 @@ abstract final class StaffPermissionPresets {
         IspStaffPermissions.expensesView,
         IspStaffPermissions.expensesCreate,
         IspStaffPermissions.expensesEdit,
+        IspStaffPermissions.expensesApprove,
+        IspStaffPermissions.incomeView,
+        IspStaffPermissions.incomeCreate,
+        IspStaffPermissions.incomeEdit,
       },
     ),
   ];

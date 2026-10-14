@@ -11,6 +11,7 @@ import '../models/isp_customers.dart';
 import '../models/isp_dashboard.dart';
 import '../models/isp_due.dart';
 import '../models/isp_expenses.dart';
+import '../models/isp_finance.dart';
 import '../models/isp_payments.dart';
 import '../models/isp_record_payment.dart';
 import '../models/isp_reports.dart';
@@ -104,6 +105,17 @@ class AppState extends ChangeNotifier {
     _expensesFuture = null;
     _expenseCategoriesFuture = null;
     _expenseCategoriesArchived = null;
+    _financeContextFuture = null;
+    _financeAccountsFuture = null;
+    _financeAccountsArchived = null;
+    _incomesQuery = null;
+    _incomesFuture = null;
+    _incomeCategoriesFuture = null;
+    _incomeCategoriesArchived = null;
+    _ledgerQuery = null;
+    _ledgerFuture = null;
+    _pnlRange = null;
+    _pnlFuture = null;
     _reportKeys.clear();
     _reportFutures.clear();
     _platformReportFuture = null;
@@ -378,7 +390,11 @@ class AppState extends ChangeNotifier {
   /// drops the expense caches in one step.
   Future<ExpenseMutationResult> saveExpense(ExpenseDraft draft) async {
     final result = await service.saveExpense(draft);
-    if (result.isSuccess) invalidateExpenseState();
+    if (result.isSuccess) {
+      // A posted expense moves account balances, the journal AND the P&L.
+      invalidateFinanceState(notify: false);
+      invalidateExpenseState();
+    }
     return result;
   }
 
@@ -387,7 +403,10 @@ class AppState extends ChangeNotifier {
   /// canonical state is still worth re-reading.
   Future<ExpenseMutationResult> voidExpense(String expenseId) async {
     final result = await service.voidExpense(expenseId);
-    if (result.isSuccess) invalidateExpenseState();
+    if (result.isSuccess) {
+      invalidateFinanceState(notify: false);
+      invalidateExpenseState();
+    }
     return result;
   }
 
@@ -398,7 +417,208 @@ class AppState extends ChangeNotifier {
     ExpenseCategoryDraft draft,
   ) async {
     final result = await service.saveExpenseCategory(draft);
-    if (result.isSuccess) invalidateExpenseState();
+    if (result.isSuccess) {
+      invalidateFinanceState(notify: false);
+      invalidateExpenseState();
+    }
+    return result;
+  }
+
+  // ---------------------------------------------------------------------
+  // Phase 17: the Finance workspace (context, accounts, income books,
+  // approval, true P&L, journal).
+  //
+  // SAME contract as the expense stack: ONE cached load per module keyed
+  // by its query/flag (a shell rebuild never refires), a single
+  // [financeRevision] the finance screens watch in `didChangeDependencies`,
+  // and mutations that drop caches ONLY when something was actually
+  // written. The true P&L keeps its own range-keyed cache beside the
+  // reports module's expense-side `IspReportKind.pnl` — two different RPCs
+  // must never share one slot.
+  // ---------------------------------------------------------------------
+
+  /// The workspace context (`tenant_finance_context`): ONE cached read
+  /// until a finance mutation or the approval-policy toggle drops it.
+  Future<IspFinanceContext>? _financeContextFuture;
+
+  Future<IspFinanceContext> loadIspFinanceContext({bool refresh = false}) {
+    if (refresh) _financeContextFuture = null;
+    return _financeContextFuture ??= service.loadIspFinanceContext();
+  }
+
+  /// The account picker source, keyed by the archived flag so a screen
+  /// that needs archived rows can never be served the active-only list.
+  bool? _financeAccountsArchived;
+  Future<List<IspFinanceAccount>>? _financeAccountsFuture;
+
+  Future<List<IspFinanceAccount>> loadIspFinanceAccounts({
+    bool includeArchived = false,
+    bool refresh = false,
+  }) {
+    if (refresh || _financeAccountsArchived != includeArchived) {
+      _financeAccountsArchived = includeArchived;
+      _financeAccountsFuture = null;
+    }
+    return _financeAccountsFuture ??= service.loadIspFinanceAccounts(
+      includeArchived: includeArchived,
+    );
+  }
+
+  /// Cache of the most recent income-page load (same contract as the
+  /// expense page cache). Cleared on logout and every income mutation.
+  IspIncomeQuery? _incomesQuery;
+  Future<IspIncomePage>? _incomesFuture;
+
+  Future<IspIncomePage> loadIspIncomes(
+    IspIncomeQuery query, {
+    bool refresh = false,
+  }) {
+    if (refresh || _incomesQuery != query) {
+      _incomesQuery = query;
+      _incomesFuture = null;
+    }
+    return _incomesFuture ??= service.loadIspIncomes(query);
+  }
+
+  /// The income category picker source (archived-keyed like the expense
+  /// categories).
+  bool? _incomeCategoriesArchived;
+  Future<List<IspIncomeCategory>>? _incomeCategoriesFuture;
+
+  Future<List<IspIncomeCategory>> loadIspIncomeCategories({
+    bool includeArchived = false,
+    bool refresh = false,
+  }) {
+    if (refresh || _incomeCategoriesArchived != includeArchived) {
+      _incomeCategoriesArchived = includeArchived;
+      _incomeCategoriesFuture = null;
+    }
+    return _incomeCategoriesFuture ??= service.loadIspIncomeCategories(
+      includeArchived: includeArchived,
+    );
+  }
+
+  /// Cache of the most recent journal page (query-keyed like the others).
+  IspLedgerQuery? _ledgerQuery;
+  Future<IspLedgerPage>? _ledgerFuture;
+
+  Future<IspLedgerPage> loadIspLedger(
+    IspLedgerQuery query, {
+    bool refresh = false,
+  }) {
+    if (refresh || _ledgerQuery != query) {
+      _ledgerQuery = query;
+      _ledgerFuture = null;
+    }
+    return _ledgerFuture ??= service.loadIspLedger(query);
+  }
+
+  /// The TRUE tenant P&L: range-keyed like every other report, so a
+  /// changed chip refires exactly once and a failure stays cached until an
+  /// explicit retry.
+  IspReportRange? _pnlRange;
+  Future<IspPnlReport>? _pnlFuture;
+
+  Future<IspPnlReport> loadIspPnlReport(
+    IspReportRange range, {
+    bool refresh = false,
+  }) {
+    if (refresh || _pnlRange != range) {
+      _pnlRange = range;
+      _pnlFuture = null;
+    }
+    return _pnlFuture ??= service.loadIspPnlReport(range);
+  }
+
+  /// Bumped whenever canonical finance state changed (income recorded,
+  /// edited or voided, an account or setting saved, an expense decided).
+  /// Finance screens watch it in `didChangeDependencies` and reload — no
+  /// finance surface keeps showing rows or totals the backend already
+  /// moved on from.
+  int financeRevision = 0;
+
+  /// Drops every cached finance read and notifies listeners (or stays
+  /// silent when composed under an [invalidateExpenseState] call that
+  /// already notifies — no double rebuild).
+  void invalidateFinanceState({bool notify = true}) {
+    _financeContextFuture = null;
+    _financeAccountsFuture = null;
+    _financeAccountsArchived = null;
+    _incomesQuery = null;
+    _incomesFuture = null;
+    _incomeCategoriesFuture = null;
+    _incomeCategoriesArchived = null;
+    _ledgerQuery = null;
+    _ledgerFuture = null;
+    _pnlRange = null;
+    _pnlFuture = null;
+    financeRevision++;
+    if (notify && !_disposed) notifyListeners();
+  }
+
+  /// The single entry point for the income create/edit mutation.
+  Future<IncomeMutationResult> saveIncome(IncomeDraft draft) async {
+    final result = await service.saveIncome(draft);
+    if (result.isSuccess) invalidateFinanceState();
+    return result;
+  }
+
+  /// The single entry point for the income void (never a delete). A
+  /// repeated void is a success too — the canonical state is still worth
+  /// re-reading.
+  Future<IncomeMutationResult> voidIncome(String incomeId) async {
+    final result = await service.voidIncome(incomeId);
+    if (result.isSuccess) invalidateFinanceState();
+    return result;
+  }
+
+  /// The single entry point for the income category mutation. A rename
+  /// rewrites the P&L's income-category labels, so the report cache drops
+  /// with the picker.
+  Future<IncomeMutationResult> saveIncomeCategory(
+    IncomeCategoryDraft draft,
+  ) async {
+    final result = await service.saveIncomeCategory(draft);
+    if (result.isSuccess) invalidateFinanceState();
+    return result;
+  }
+
+  /// The single entry point for the account create/edit mutation (owner/
+  /// admin only — the service refuses the call itself for anyone else).
+  Future<AccountMutationResult> saveFinanceAccount(
+    FinanceAccountDraft draft,
+  ) async {
+    final result = await service.saveFinanceAccount(draft);
+    if (result.isSuccess) invalidateFinanceState();
+    return result;
+  }
+
+  /// The single entry point for the tenant approval-policy toggle.
+  Future<AccountMutationResult> setExpenseApprovalRequired({
+    required bool required,
+  }) async {
+    final result = await service.setExpenseApprovalRequired(required: required);
+    if (result.isSuccess) invalidateFinanceState();
+    return result;
+  }
+
+  /// The single entry point for the approval decision. A decided expense
+  /// posts (or refuses to post) money, so BOTH the expense caches and the
+  /// finance caches drop — one notification, from the expense invalidate.
+  Future<ApprovalMutationResult> decideExpense(
+    String expenseId, {
+    required ExpenseDecision decision,
+    String? note,
+  }) async {
+    final result = await service.decideExpense(
+      expenseId,
+      decision: decision,
+      note: note,
+    );
+    if (result.isSuccess) {
+      invalidateFinanceState(notify: false);
+      invalidateExpenseState();
+    }
     return result;
   }
 
@@ -740,6 +960,17 @@ class AppState extends ChangeNotifier {
     _expensesFuture = null;
     _expenseCategoriesFuture = null;
     _expenseCategoriesArchived = null;
+    _financeContextFuture = null;
+    _financeAccountsFuture = null;
+    _financeAccountsArchived = null;
+    _incomesQuery = null;
+    _incomesFuture = null;
+    _incomeCategoriesFuture = null;
+    _incomeCategoriesArchived = null;
+    _ledgerQuery = null;
+    _ledgerFuture = null;
+    _pnlRange = null;
+    _pnlFuture = null;
     _reportKeys.clear();
     _reportFutures.clear();
     _platformReportFuture = null;
