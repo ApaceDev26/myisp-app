@@ -14,6 +14,7 @@ import '../../navigation/module_scaffold.dart';
 import '../../navigation/route_guard.dart';
 import '../customers/customer_form_screen.dart';
 import '../due/isp_due_screen.dart';
+import '../network/upstream_bandwidth.dart';
 import '../payments/record_payment_selector_screen.dart';
 
 /// Tenant-scoped operational dashboard of the ISP workspace.
@@ -154,11 +155,32 @@ class _IspDashboardBody extends StatelessWidget {
           ),
         ),
         ..._kpiSection(context),
+        ..._upstreamSection(context),
         ..._quickActions(context),
         if (payments != null) ..._paymentSection(context, payments),
         if (customers != null) ..._customerSection(context, customers),
       ],
     );
+  }
+
+  // ---------------------------------------------------------------------
+  // Live upstream bandwidth. Visibility matches the server: owner/admin, or an
+  // explicit network.view / mikrotik.view / olt.view grant. The card is absent
+  // (not disabled) for anyone else, and the package must include MikroTik.
+  // ---------------------------------------------------------------------
+  List<Widget> _upstreamSection(BuildContext context) {
+    final ctx = state.userContext;
+    if (ctx == null) return const <Widget>[];
+    final permitted =
+        ctx.role == AppRole.ispAdmin ||
+        ctx.permissions.contains('network.view') ||
+        ctx.permissions.contains('mikrotik.view') ||
+        ctx.permissions.contains('olt.view');
+    if (!permitted || !state.feature('mikrotik')) return const <Widget>[];
+    return const [
+      SectionTitle('Upstream Bandwidth'),
+      UpstreamBandwidthCard(),
+    ];
   }
 
   // ---------------------------------------------------------------------
