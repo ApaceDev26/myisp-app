@@ -164,18 +164,17 @@ class _IspDashboardBody extends StatelessWidget {
   }
 
   // ---------------------------------------------------------------------
-  // Live upstream bandwidth. Visibility matches the server: owner/admin, or an
-  // explicit network.view / mikrotik.view / olt.view grant. The card is absent
-  // (not disabled) for anyone else, and the package must include MikroTik.
+  // Live upstream bandwidth. Visibility matches the server: owner/admin, or the
+  // explicit network.bandwidth.view grant. Network, MikroTik and OLT workspace
+  // reads do not imply it. The card is absent (not disabled) for anyone else,
+  // and the package must include MikroTik.
   // ---------------------------------------------------------------------
   List<Widget> _upstreamSection(BuildContext context) {
     final ctx = state.userContext;
     if (ctx == null) return const <Widget>[];
     final permitted =
         ctx.role == AppRole.ispAdmin ||
-        ctx.permissions.contains('network.view') ||
-        ctx.permissions.contains('mikrotik.view') ||
-        ctx.permissions.contains('olt.view');
+        ctx.permissions.contains('network.bandwidth.view');
     if (!permitted || !state.feature('mikrotik')) return const <Widget>[];
     return const [
       SectionTitle('Upstream Bandwidth'),
