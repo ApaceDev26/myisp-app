@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:apace_isp/core/models/isp_expenses.dart';
+import 'package:apace_isp/core/models/isp_finance.dart';
 import 'package:apace_isp/core/models/isp_reports.dart';
 import 'package:apace_isp/core/models/isp_staff.dart';
 import 'package:apace_isp/core/models/tenant.dart';
@@ -183,6 +184,18 @@ class FakeExpenseSession extends UnconnectedPortalService
   final savedDrafts = <ExpenseDraft>[];
   final voidedIds = <String>[];
   final categoryDrafts = <ExpenseCategoryDraft>[];
+
+  // Existing expense scenarios use the SQL default (direct expenses).
+  // Phase 19 scenarios override these fixtures for approval/restriction.
+  IspFinanceContext? finance = const IspFinanceContext(ownerOrAdmin: true);
+  List<IspFinanceAccount>? accounts = const [];
+  @override
+  Future<IspFinanceContext> loadIspFinanceContext() =>
+      _serve('finance', finance);
+  @override
+  Future<List<IspFinanceAccount>> loadIspFinanceAccounts({
+    bool includeArchived = false,
+  }) => _serve('accounts', accounts);
 
   Future<T> _serve<T>(String key, T? value) async {
     loads[key] = (loads[key] ?? 0) + 1;
@@ -1241,6 +1254,9 @@ void main() {
       await settle(tester);
       expect(find.text('Record expense'), findsOneWidget);
 
+      await tester.ensureVisible(
+        find.widgetWithText(PrimaryButton, 'Record expense'),
+      );
       await tester.tap(find.widgetWithText(PrimaryButton, 'Record expense'));
       await settle(tester);
       expect(find.text('Enter a valid amount.'), findsOneWidget);
@@ -1259,6 +1275,9 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField).first, '123.45');
       await tester.enterText(find.byType(TextFormField).at(1), 'Office rent');
+      await tester.ensureVisible(
+        find.widgetWithText(PrimaryButton, 'Record expense'),
+      );
       await tester.tap(find.widgetWithText(PrimaryButton, 'Record expense'));
       await settle(tester);
 

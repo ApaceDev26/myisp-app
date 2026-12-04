@@ -9,8 +9,13 @@ import '../models/isp_payments.dart';
 import '../models/isp_record_payment.dart';
 import '../models/isp_reports.dart';
 import '../models/isp_staff.dart';
+import '../models/platform_plan_subscriptions.dart';
+import '../models/platform_staff_directory.dart';
+import '../models/platform_settings.dart';
+import '../models/platform_tenants.dart';
 import '../models/models.dart';
 import '../models/portal_models.dart';
+import '../models/workspace_account.dart';
 
 /// Implement this boundary with the ISP's authenticated API client.
 /// Never embed admin credentials or gateway/router secrets here.
@@ -18,6 +23,18 @@ abstract class PortalService {
   /// Clear persisted credentials before attempting remote session revocation.
   Future<void> signOut();
   Future<void> authenticate(String identity, String password);
+
+  /// Mobile-number sign-in: sends an SMS code (same answer for every number).
+  Future<void> requestLoginOtp(String phone);
+
+  /// Verifies the SMS code and opens the session for whatever the number is
+  /// (super admin, ISP admin/staff or customer).
+  Future<void> authenticateWithOtp(String phone, String code);
+
+  /// A signed-in customer changes their own mobile number: a code is sent to
+  /// the NEW number, and the number changes only after the code is confirmed.
+  Future<void> requestPhoneChange(String phone);
+  Future<void> confirmPhoneChange(String code);
   Future<void> resetPassword(String identity);
   Future<DashboardData> dashboard();
   Future<Customer> profile();
@@ -54,6 +71,12 @@ abstract class PortalService {
   Future<String> uploadAttachment(List<int> bytes, String filename);
   Future<void> equipmentAction(String action, {String? newPassword});
 
+  /// Read-only ISP staff ticket inbox. Tenant and support permission are
+  /// resolved by the authenticated service context; callers cannot choose a
+  /// tenant id.
+  Future<List<SupportTicket>> loadIspSupportTickets();
+  Future<TicketDetail> loadIspSupportTicket(String ticketId);
+
   /// Tenant-scoped ISP workspace dashboard aggregated in the service layer.
   /// Fails closed when the session is not an admitted tenant-bound ISP
   /// workspace member.
@@ -66,6 +89,16 @@ abstract class PortalService {
   /// One customer's detail, verified against BOTH the customer id and the
   /// authenticated tenant (an id from another tenant fails closed).
   Future<IspCustomerDetail> loadIspCustomerDetail(String customerId);
+
+  /// Customer- and tenant-scoped rolling traffic/session history from the
+  /// authenticated integration API. The backend remains the permission gate.
+  Future<Map<String, dynamic>> loadCustomerTrafficHistory(
+    String customerId, {
+    String? cursor,
+    String? month,
+    String? from,
+    String? to,
+  });
 
   /// One bounded, server-side filtered page of the tenant's invoices.
   /// Fails closed without a verified tenant-bound ISP workspace member
@@ -133,6 +166,10 @@ abstract class PortalService {
   /// is optional server-side, so nothing is ever fabricated).
   Future<List<Plan>> loadIspPackages();
 
+  /// Available packages for the ISP Packages workspace. This checks the
+  /// distinct `packages.view` staff grant.
+  Future<List<Plan>> loadTenantPackages();
+
   /// One bounded, server-side filtered page of the tenant's staff through
   /// the SECURITY DEFINER `tenant_staff_list` RPC (tenant always derived
   /// from the caller's membership). Fails closed without a verified
@@ -180,6 +217,8 @@ abstract class PortalService {
   /// the dashboard's exact rule) with method breakdown, daily trend and a
   /// bounded 50-row preview.
   Future<IspCollectionReport> loadIspCollectionReport(IspReportRange range);
+  Future<IspReportsOverview> loadIspReportsOverview(IspReportRange range);
+  Future<IspCollectionPage> loadIspCollectionPage(IspCollectionPageQuery query);
 
   /// Point-in-time outstanding balances as of the client's local today:
   /// totals, age buckets (all/due today/overdue/7+/30+) and a bounded
@@ -217,6 +256,32 @@ abstract class PortalService {
   // ---------------------------------------------------------------------
 
   Future<PlatformReportOverview> loadPlatformReportOverview();
+
+  /// Read one server-filtered platform tenant page. The caller supplies
+  /// search/status/page only; authorization is rechecked by the service and
+  /// backend on every request.
+  Future<PlatformTenantPage> loadPlatformTenants(PlatformTenantQuery query);
+
+  /// Read one tenant detail through `platform_read('tenant')` after validating
+  /// the identifier and current platform `tenants` permission.
+  Future<PlatformTenantDetail?> loadPlatformTenantDetail(String tenantId);
+
+  /// Read one server-paged platform plan catalog page (exact `plans` grant).
+  Future<PlatformPlanPage> loadPlatformPlans(PlatformPlansQuery query);
+
+  /// Read one server-paged platform subscription page (exact `subscriptions`
+  /// grant). The optional upcoming filter is the only non-page filter exposed.
+  Future<PlatformSubscriptionPage> loadPlatformSubscriptions(
+    PlatformSubscriptionsQuery query,
+  );
+
+  /// Read the owner-only platform staff directory through the existing
+  /// `platform_staff_list` RPC. No staff-management grant exists.
+  Future<List<PlatformStaffSummary>> loadPlatformStaffDirectory();
+
+  /// Read allowlisted platform settings through the `settings` grant and
+  /// existing `platform_read('settings')` RPC.
+  Future<PlatformSettingsSnapshot?> loadPlatformSettings();
 
   // ---------------------------------------------------------------------
   // Phase 17: tenant-scoped Income & Expense bookkeeping. Every read and
@@ -335,6 +400,43 @@ abstract class PortalService {
   /// Requires BOTH `income.view` and `expenses.view` for
   /// [IspLedgerScope.all] (a partial journal would be dishonest).
   Future<IspLedgerPage> loadIspLedger(IspLedgerQuery query);
+
+  // ---------------------------------------------------------------------
+  // M04: workspace account surfaces. Only existing backend contracts are
+  // implemented; unavailable features throw [BackendContractMissing] with
+  // the exact contract the backend must add — never a fabricated result.
+  // ---------------------------------------------------------------------
+
+  /// Tenant business profile (`tenants` row read under RLS). Editing is
+  /// offered only to owner/admin, matching `save_isp_profile`.
+  Future<TenantBusinessProfile> loadTenantBusinessProfile();
+  Future<void> saveTenantBusinessProfile(TenantBusinessProfile profile);
+
+  /// Platform account identity from the existing `platform_access_context`
+  /// RPC (name, role, grants).
+  Future<PlatformAccount> loadPlatformAccount();
+
+  /// Tenant-staff notification inbox (`staff_notification_inbox`). Rows are
+  /// the caller's own staff recipients only; customer recipients are never
+  /// reused. Requires `notifications.view` (owner/admin implicitly).
+  Future<List<TenantNotification>> loadTenantNotifications();
+  Future<void> markTenantNotificationRead(String id);
+  Future<void> markTenantNotificationUnread(String id);
+
+  /// The signed-in tenant staff member's own name/phone via
+  /// `staff_self_profile`. Platform identities have no tenant staff row and
+  /// keep the read-only display.
+  Future<StaffSelfProfile> loadStaffSelfProfile();
+  Future<void> saveStaffSelfProfile(String name, String phone);
+}
+
+/// A screen-renderable statement that the backend contract does not exist yet.
+/// The message names the capability, never customer data or internals.
+class BackendContractMissing implements Exception {
+  const BackendContractMissing(this.capability);
+  final String capability;
+  @override
+  String toString() => 'BackendContractMissing($capability)';
 }
 
 class ServiceUnavailable implements Exception {
@@ -350,6 +452,18 @@ class UnconnectedPortalService implements PortalService {
   Future<void> signOut() async {}
   @override
   Future<void> authenticate(String identity, String password) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<void> requestLoginOtp(String phone) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<void> authenticateWithOtp(String phone, String code) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<void> requestPhoneChange(String phone) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<void> confirmPhoneChange(String code) =>
       Future<void>.error(const ServiceUnavailable());
   @override
   Future<void> resetPassword(String identity) =>
@@ -450,6 +564,13 @@ class UnconnectedPortalService implements PortalService {
   @override
   Future<void> equipmentAction(String action, {String? newPassword}) =>
       Future<void>.error(const ServiceUnavailable());
+
+  @override
+  Future<List<SupportTicket>> loadIspSupportTickets() =>
+      Future<List<SupportTicket>>.error(const ServiceUnavailable());
+  @override
+  Future<TicketDetail> loadIspSupportTicket(String ticketId) =>
+      Future<TicketDetail>.error(const ServiceUnavailable());
   @override
   Future<IspDashboardSnapshot> loadIspDashboard() =>
       Future<IspDashboardSnapshot>.error(const ServiceUnavailable());
@@ -459,6 +580,14 @@ class UnconnectedPortalService implements PortalService {
   @override
   Future<IspCustomerDetail> loadIspCustomerDetail(String customerId) =>
       Future<IspCustomerDetail>.error(const ServiceUnavailable());
+  @override
+  Future<Map<String, dynamic>> loadCustomerTrafficHistory(
+    String customerId, {
+    String? cursor,
+    String? month,
+    String? from,
+    String? to,
+  }) => Future<Map<String, dynamic>>.error(const ServiceUnavailable());
   @override
   Future<IspInvoicePage> loadIspInvoices(IspInvoiceQuery query) =>
       Future<IspInvoicePage>.error(const ServiceUnavailable());
@@ -494,6 +623,9 @@ class UnconnectedPortalService implements PortalService {
   Future<List<Plan>> loadIspPackages() =>
       Future<List<Plan>>.error(const ServiceUnavailable());
   @override
+  Future<List<Plan>> loadTenantPackages() =>
+      Future<List<Plan>>.error(const ServiceUnavailable());
+  @override
   Future<IspStaffPage> loadIspStaff(IspStaffQuery query) =>
       Future<IspStaffPage>.error(const ServiceUnavailable());
   @override
@@ -512,6 +644,13 @@ class UnconnectedPortalService implements PortalService {
     String staffId, {
     required bool enabled,
   }) => Future<StaffMutationResult>.error(const ServiceUnavailable());
+  @override
+  Future<IspReportsOverview> loadIspReportsOverview(IspReportRange range) =>
+      Future.error(const ServiceUnavailable());
+  @override
+  Future<IspCollectionPage> loadIspCollectionPage(
+    IspCollectionPageQuery query,
+  ) => Future.error(const ServiceUnavailable());
   @override
   Future<IspCollectionReport> loadIspCollectionReport(IspReportRange range) =>
       Future<IspCollectionReport>.error(const ServiceUnavailable());
@@ -536,6 +675,25 @@ class UnconnectedPortalService implements PortalService {
   @override
   Future<PlatformReportOverview> loadPlatformReportOverview() =>
       Future<PlatformReportOverview>.error(const ServiceUnavailable());
+  @override
+  Future<PlatformTenantPage> loadPlatformTenants(PlatformTenantQuery query) =>
+      Future<PlatformTenantPage>.error(const ServiceUnavailable());
+  @override
+  Future<PlatformTenantDetail?> loadPlatformTenantDetail(String tenantId) =>
+      Future<PlatformTenantDetail?>.error(const ServiceUnavailable());
+  @override
+  Future<PlatformPlanPage> loadPlatformPlans(PlatformPlansQuery query) =>
+      Future<PlatformPlanPage>.error(const ServiceUnavailable());
+  @override
+  Future<PlatformSubscriptionPage> loadPlatformSubscriptions(
+    PlatformSubscriptionsQuery query,
+  ) => Future<PlatformSubscriptionPage>.error(const ServiceUnavailable());
+  @override
+  Future<List<PlatformStaffSummary>> loadPlatformStaffDirectory() =>
+      Future<List<PlatformStaffSummary>>.error(const ServiceUnavailable());
+  @override
+  Future<PlatformSettingsSnapshot?> loadPlatformSettings() =>
+      Future<PlatformSettingsSnapshot?>.error(const ServiceUnavailable());
   @override
   Future<IspExpensePage> loadIspExpenses(IspExpenseQuery query) =>
       Future<IspExpensePage>.error(const ServiceUnavailable());
@@ -598,4 +756,28 @@ class UnconnectedPortalService implements PortalService {
   @override
   Future<IspLedgerPage> loadIspLedger(IspLedgerQuery query) =>
       Future<IspLedgerPage>.error(const ServiceUnavailable());
+  @override
+  Future<TenantBusinessProfile> loadTenantBusinessProfile() =>
+      Future<TenantBusinessProfile>.error(const ServiceUnavailable());
+  @override
+  Future<void> saveTenantBusinessProfile(TenantBusinessProfile profile) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<PlatformAccount> loadPlatformAccount() =>
+      Future<PlatformAccount>.error(const ServiceUnavailable());
+  @override
+  Future<List<TenantNotification>> loadTenantNotifications() =>
+      Future<List<TenantNotification>>.error(const ServiceUnavailable());
+  @override
+  Future<void> markTenantNotificationRead(String id) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<void> markTenantNotificationUnread(String id) =>
+      Future<void>.error(const ServiceUnavailable());
+  @override
+  Future<StaffSelfProfile> loadStaffSelfProfile() =>
+      Future<StaffSelfProfile>.error(const ServiceUnavailable());
+  @override
+  Future<void> saveStaffSelfProfile(String name, String phone) =>
+      Future<void>.error(const ServiceUnavailable());
 }

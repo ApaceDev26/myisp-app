@@ -132,6 +132,12 @@ New Text Document.txt
 
 # ----------------------------------------------------------------------------
 # Widget Preview / tooling scratch
+# Phase 20 local approval/session inputs (examples remain tracked).
+config/phase20.*.local.json
+config/phase21b.*.local.json
+config/supabase.staging.local.json
+config/supabase.existing.local.json
+config/supabase.production-v2.local.json
 # ----------------------------------------------------------------------------
 .widget_preview/
 .atom/

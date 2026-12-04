@@ -14,9 +14,12 @@ abstract final class IspCustomerStatus {
 
   static String labelOf(String raw) => switch (normalize(raw)) {
     'active' => 'Active',
+    'pending' => 'Pending',
+    'offline' => 'Offline',
     'inactive' => 'Inactive',
     'suspended' => 'Suspended',
     'expired' => 'Expired',
+    'disconnected' => 'Disconnected',
     _ => otherLabel,
   };
 
@@ -157,6 +160,7 @@ class IspCustomerDetail {
     this.monthlyFee,
     this.notes,
     this.outstandingDue,
+    this.billingUnavailable = false,
     this.latestBill,
     this.recentPayments = const [],
   });
@@ -178,6 +182,10 @@ class IspCustomerDetail {
 
   /// null when the billing feature is disabled.
   final num? outstandingDue;
+
+  /// True when the existing authoritative billing balance contract could not
+  /// provide a value. The UI must show unavailable, never substitute zero.
+  final bool billingUnavailable;
 
   /// Most recent invoice by billing month (display only).
   final Invoice? latestBill;

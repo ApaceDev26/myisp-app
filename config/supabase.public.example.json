@@ -1,4 +1,12 @@
 {
+  "APP_ENV": "production",
   "SUPABASE_URL": "https://YOUR-PROJECT-REF.supabase.co",
-  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_REPLACE_WITH_YOUR_KEY"
+  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_REPLACE_WITH_YOUR_KEY",
+  "API_BASE_URL": "https://api.your-isp.example",
+  "DEEP_LINK_SCHEME": "myisp",
+  "FIREBASE_API_KEY": "",
+  "FIREBASE_APP_ID": "",
+  "FIREBASE_MESSAGING_SENDER_ID": "",
+  "FIREBASE_PROJECT_ID": "",
+  "FIREBASE_STORAGE_BUCKET": ""
 }

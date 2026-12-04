@@ -14,6 +14,7 @@ import 'package:apace_isp/navigation/app_shell.dart';
 import 'package:apace_isp/navigation/landing.dart';
 import 'package:apace_isp/navigation/placeholder_screen.dart';
 import 'package:apace_isp/navigation/route_guard.dart';
+import 'package:apace_isp/features/dashboard/platform_dashboard_screen.dart';
 
 /// Every tracked plan feature enabled.
 const allFeatures = <String, bool>{
@@ -32,7 +33,7 @@ UserContext superAdminContext() =>
     UserContext.resolve(rawRole: 'super_admin', userId: 'user-1');
 
 UserContext superAdminStaffContext({
-  List<String> permissions = const ['dashboard.view', 'tenants.view'],
+  List<String> permissions = const ['dashboard.view', 'tenants'],
 }) => UserContext.resolve(
   rawRole: 'super_admin_employee',
   userId: 'user-1',
@@ -129,10 +130,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RoleAppShell), findsOneWidget);
     expect(find.byType(AppShell), findsNothing);
+    expect(find.byType(PlatformDashboardScreen), findsOneWidget);
+    expect(find.byType(ModulePlaceholderScreen), findsNothing);
     expect(allowedIds(superAdminContext()), [
       'platform.dashboard',
       'platform.tenants',
       'platform.plans',
+      'platform.subscriptions',
       'platform.staff',
       'platform.reports',
       'platform.settings',
@@ -141,23 +145,28 @@ void main() {
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(
       bar.destinations.map((d) => (d as NavigationDestination).label).toList(),
-      [
-        'Dashboard',
-        'ISPs / Tenants',
-        'Plans / Subscriptions',
-        'Reports',
-        'More',
-      ],
+      ['Dashboard', 'ISPs / Tenants', 'Plans', 'Reports', 'More'],
     );
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('System Settings'),
+      250,
+      scrollable: find
+          .descendant(
+            of: find.byType(Drawer),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     final tiles = tester
         .widgetList<ListTile>(find.byType(ListTile))
         .map((tile) => (tile.title as Text?)?.data)
         .toList();
-    expect(tiles, contains('Super Admin Staff'));
+    expect(tiles, contains('Platform Staff'));
     expect(tiles, contains('System Settings'));
     expect(tiles, contains('Reports'));
+    expect(tiles, contains('Subscriptions'));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     state.dispose();
@@ -187,8 +196,9 @@ void main() {
         .toList();
     expect(tiles, isNotEmpty);
     expect(tiles, contains('Dashboard'));
-    expect(tiles, isNot(contains('Plans / Subscriptions')));
-    expect(tiles, isNot(contains('Super Admin Staff')));
+    expect(tiles, isNot(contains('Plans')));
+    expect(tiles, isNot(contains('Subscriptions')));
+    expect(tiles, isNot(contains('Platform Staff')));
     expect(tiles, isNot(contains('System Settings')));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
@@ -440,6 +450,61 @@ void main() {
     expect(admin.hasTenant, isFalse);
     expect(RouteGuard.decideById(admin, 'platform.dashboard').allowed, isTrue);
     expect(RouteGuard.decideById(admin, 'platform.tenants').allowed, isTrue);
+  });
+
+  test('platform plans and subscriptions use separate exact grants', () {
+    final plansOnly = superAdminStaffContext(permissions: const ['plans']);
+    expect(RouteGuard.decideById(plansOnly, 'platform.plans').allowed, isTrue);
+    expect(
+      RouteGuard.decideById(plansOnly, 'platform.subscriptions').denial,
+      AccessDenial.missingPermission,
+    );
+    final subscriptionsOnly = superAdminStaffContext(
+      permissions: const ['subscriptions'],
+    );
+    expect(
+      RouteGuard.decideById(
+        subscriptionsOnly,
+        'platform.subscriptions',
+      ).allowed,
+      isTrue,
+    );
+    expect(
+      RouteGuard.decideById(subscriptionsOnly, 'platform.plans').denial,
+      AccessDenial.missingPermission,
+    );
+    for (final permissions in [
+      const ['tenants'],
+      const ['reports.view'],
+      const ['plans.view', 'subscriptions.view'],
+    ]) {
+      final unrelated = superAdminStaffContext(permissions: permissions);
+      expect(
+        RouteGuard.decideById(unrelated, 'platform.plans').allowed,
+        isFalse,
+      );
+      expect(
+        RouteGuard.decideById(unrelated, 'platform.subscriptions').allowed,
+        isFalse,
+      );
+    }
+  });
+
+  test('platform settings uses its exact backend settings grant', () {
+    final settingsStaff = superAdminStaffContext(
+      permissions: const ['settings'],
+    );
+    expect(
+      RouteGuard.decideById(settingsStaff, 'platform.settings').allowed,
+      isTrue,
+    );
+    final wrongGrant = superAdminStaffContext(
+      permissions: const ['settings.view'],
+    );
+    expect(
+      RouteGuard.decideById(wrongGrant, 'platform.settings').denial,
+      AccessDenial.missingPermission,
+    );
   });
 
   test('14. tenant-scoped role with missing tenant remains blocked', () {

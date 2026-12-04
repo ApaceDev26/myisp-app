@@ -1,0 +1,17 @@
+﻿{
+    "checked_at_utc":  "2026-10-16T08:00:48.6021707Z",
+    "status":  "BLOCKED",
+    "scope":  "Authenticated staging GET observations only; no writes or token refresh",
+    "missing_environment_variables":  [
+                                          "MYISP_STAGING_URL",
+                                          "MYISP_STAGING_PUBLISHABLE_KEY",
+                                          "MYISP_STAGING_ACCESS_TOKEN",
+                                          "MYISP_STAGING_EXPECTED_TENANT_ID"
+                                      ],
+    "observations":  [
+
+                     ],
+    "financial_mutations":  "NOT EXECUTED",
+    "catalog_signatures_grants_rls":  "BLOCKED: requires authorized read-only catalog access",
+    "five_roles_two_tenants":  "BLOCKED: one session probe cannot establish the role/tenant matrix"
+}

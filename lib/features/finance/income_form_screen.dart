@@ -1,3 +1,5 @@
+import '../../core/models/money_input.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/models/isp_expenses.dart';
@@ -174,6 +176,7 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
       id: widget.income?.id,
       categoryId: _categoryId,
       amount: num.tryParse(_amountController.text.trim()) ?? 0,
+      amountText: _amountController.text,
       method: _method,
       accountId: _accountId,
       receivedAt: _receivedAt,
@@ -356,16 +359,7 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
                 prefixText: '৳ ',
                 isDense: true,
               ),
-              validator: (raw) {
-                final value = num.tryParse((raw ?? '').trim());
-                if (value == null || value <= 0) {
-                  return 'Enter a valid amount.';
-                }
-                if (value > 999999999999.99) {
-                  return 'Amount is too large.';
-                }
-                return null;
-              },
+              validator: (raw) => MoneyInput.positiveError(raw ?? ''),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(

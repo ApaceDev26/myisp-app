@@ -1,3 +1,5 @@
+import 'money_input.dart';
+
 import 'package:flutter/foundation.dart';
 
 import 'isp_reports.dart';
@@ -219,6 +221,10 @@ class IspExpense {
     this.createdBy,
     this.createdByName = '',
     this.createdAt,
+    this.accountId,
+    this.account = '',
+    this.approvalStatus = '',
+    this.postedAt,
   });
 
   final String id;
@@ -237,6 +243,11 @@ class IspExpense {
   final String? createdBy;
   final String createdByName;
   final DateTime? createdAt;
+  final String? accountId;
+  final String account;
+  final String approvalStatus;
+  final DateTime? postedAt;
+  bool get isPosted => postedAt != null;
 
   bool get isVoid => status == 'void';
 
@@ -254,6 +265,10 @@ class IspExpense {
     createdBy: row['created_by']?.toString(),
     createdByName: _textOf(row, 'created_by_name'),
     createdAt: _dateOf(row, 'created_at'),
+    accountId: row['account_id']?.toString(),
+    account: _textOf(row, 'account'),
+    approvalStatus: _textOf(row, 'approval_status'),
+    postedAt: _dateOf(row, 'posted_at'),
   );
 }
 
@@ -313,7 +328,9 @@ class ExpenseDraft {
   const ExpenseDraft({
     this.id,
     this.categoryId,
+    this.accountId,
     required this.amount,
+    this.amountText,
     required this.method,
     required this.spentAt,
     required this.description,
@@ -323,7 +340,12 @@ class ExpenseDraft {
   /// Null/empty = create; set = edit that row.
   final String? id;
   final String? categoryId;
+
+  /// Optional for legacy direct expenses; required by the finance backend
+  /// when the tenant requires approval. Never infer an account from method.
+  final String? accountId;
   final num amount;
+  final String? amountText;
   final String method;
   final DateTime spentAt;
   final String description;
@@ -336,16 +358,18 @@ class ExpenseDraft {
   /// Integer cents for `p_amount_cents`, or null when the amount cannot be
   /// represented exactly (never a silently rounded write).
   int? get amountCents {
-    if (amount.isNaN || amount.isInfinite) return null;
-    final cents = (amount * 100).round();
-    if (cents <= 0 || cents > 99999999999999) return null;
-    return cents;
+    final cents = amountText == null
+        ? MoneyInput.fromNumber(amount)
+        : MoneyInput.cents(amountText!);
+    return cents != null && cents > 0 ? cents : null;
   }
 
   ExpenseDraft sanitized() => ExpenseDraft(
     id: trimmedId,
     categoryId: categoryId?.trim(),
+    accountId: accountId?.trim(),
     amount: amount,
+    amountText: amountText,
     method: method.trim(),
     spentAt: spentAt,
     description: description.trim(),
@@ -355,7 +379,9 @@ class ExpenseDraft {
   /// The exact copy the backend would answer, so the UI fails before any
   /// request. Null = valid.
   String? validate() {
-    if (amountCents == null) return 'Amount must be greater than zero.';
+    if (amountCents == null) {
+      return MoneyInput.positiveDraftError(amountText ?? amount.toString());
+    }
     if (!IspExpenseMethods.isKnown(method)) return 'Unknown payment method.';
     final text = description.trim();
     if (text.isEmpty || text.length > 300) {
@@ -420,6 +446,9 @@ enum ExpenseMutationState {
   notFound,
   categoryNotFound,
   alreadyVoid,
+  alreadyPosted,
+  accountRequired,
+  accountNotFound,
   duplicateName,
   restricted,
   backendError,
@@ -463,6 +492,9 @@ class ExpenseMutationResult {
             'not_found' => ExpenseMutationState.notFound,
             'category_not_found' => ExpenseMutationState.categoryNotFound,
             'already_void' => ExpenseMutationState.alreadyVoid,
+            'already_posted' => ExpenseMutationState.alreadyPosted,
+            'account_required' => ExpenseMutationState.accountRequired,
+            'account_not_found' => ExpenseMutationState.accountNotFound,
             'duplicate_name' => ExpenseMutationState.duplicateName,
             'restricted' => ExpenseMutationState.restricted,
             _ => ExpenseMutationState.backendError,
@@ -496,6 +528,11 @@ class ExpenseMutationResult {
       'Category not found or no longer available.',
     ExpenseMutationState.alreadyVoid =>
       'This expense is void and can no longer be edited.',
+    ExpenseMutationState.alreadyPosted =>
+      'This expense has already moved money. Void it and record a new one.',
+    ExpenseMutationState.accountRequired => 'Select a payment account.',
+    ExpenseMutationState.accountNotFound =>
+      'The payment account is no longer active.',
     ExpenseMutationState.duplicateName =>
       'A category with this name already exists.',
     ExpenseMutationState.restricted =>

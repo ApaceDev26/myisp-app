@@ -1,5 +1,7 @@
 # Phase 17 — Implementation Readiness
 
+> Historical pre-implementation assessment. See [Phase 18 verification](PHASE_18_FINANCE_VERIFICATION.md) for the current audit, hosted limitations, the full income-save signature (including `p_description`) and the self-approval policy discrepancy.
+
 **Project:** `D:\My Isp Project\APP ANdriod` (Flutter) + `D:\My Isp Project\web` (read-only backend reference)
 **Date:** 2026-10-14
 **Scope:** is the Flutter app ready to begin Phase 17 (tenant finance books: income, finance accounts, expense approval, true P&L), and what must be confirmed first?

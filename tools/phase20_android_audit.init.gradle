@@ -1,0 +1,27 @@
+// Configuration inspection only. Never read/log keystore values or paths.
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.findProject(':app')
+    if (app == null) return
+    app.tasks.register('phase20AndroidAudit') {
+        doLast {
+            def android = app.extensions.getByName('android')
+            def release = android.buildTypes.getByName('release')
+            def facts = [
+                namespace: android.namespace,
+                applicationId: android.defaultConfig.applicationId,
+                versionName: android.defaultConfig.versionName,
+                versionCode: android.defaultConfig.versionCode,
+                compileSdk: android.compileSdkVersion,
+                minSdk: android.defaultConfig.minSdkVersion.apiLevel,
+                targetSdk: android.defaultConfig.targetSdkVersion.apiLevel,
+                flavors: android.productFlavors.collect { it.name },
+                releaseDebuggable: release.debuggable,
+                releaseMinifyEnabled: release.minifyEnabled,
+                releaseShrinkResources: release.shrinkResources,
+                releaseSigningConfigPresent: release.signingConfig != null,
+                proguardRuleFiles: release.proguardFiles.collect { it.name }
+            ]
+            println('PHASE20_ANDROID_AUDIT=' + groovy.json.JsonOutput.toJson(facts))
+        }
+    }
+}

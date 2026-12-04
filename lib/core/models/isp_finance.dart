@@ -1,3 +1,5 @@
+import 'money_input.dart';
+
 import 'package:flutter/foundation.dart';
 
 import 'isp_expenses.dart';
@@ -309,6 +311,8 @@ class FinanceAccountDraft {
     required this.name,
     required this.kind,
     this.openingAmount = 0,
+    this.openingText,
+    this.overdraftText,
     this.overdraftLimit = 0,
     this.active = true,
   });
@@ -317,6 +321,8 @@ class FinanceAccountDraft {
   final String name;
   final String kind;
   final num openingAmount;
+  final String? openingText;
+  final String? overdraftText;
   final num overdraftLimit;
   final bool active;
 
@@ -325,19 +331,25 @@ class FinanceAccountDraft {
   /// Integer cents for `p_opening_cents` / `p_overdraft_cents` — null when
   /// the value cannot be represented exactly (never a silently rounded
   /// write).
-  static int? _cents(num value) {
-    if (value.isNaN || value.isInfinite) return null;
-    return (value * 100).round();
-  }
-
-  int? get openingCents => isCreate ? _cents(openingAmount) : null;
-  int? get overdraftCents => _cents(overdraftLimit);
+  int? get openingCents => !isCreate
+      ? null
+      : openingText == null
+      ? MoneyInput.fromNumber(openingAmount, signed: true)
+      : MoneyInput.cents(
+          openingText!.trim().isEmpty ? '0' : openingText!,
+          signed: true,
+        );
+  int? get overdraftCents => overdraftText == null
+      ? MoneyInput.fromNumber(overdraftLimit)
+      : MoneyInput.cents(overdraftText!.trim().isEmpty ? '0' : overdraftText!);
 
   FinanceAccountDraft sanitized() => FinanceAccountDraft(
     id: id?.trim(),
     name: name.trim(),
     kind: kind.trim(),
     openingAmount: openingAmount,
+    openingText: openingText,
+    overdraftText: overdraftText,
     overdraftLimit: overdraftLimit,
     active: active,
   );
@@ -351,14 +363,14 @@ class FinanceAccountDraft {
     }
     if (!FinanceAccountKinds.isKnown(kind)) return 'Unknown account type.';
     final overdraft = overdraftCents;
-    if (overdraft == null || overdraft < 0 || overdraft > 99999999999999) {
+    if (overdraft == null || overdraft < 0 || overdraft > MoneyInput.maxCents) {
       return 'The overdraft limit must be zero or a positive amount.';
     }
     if (isCreate) {
       final opening = openingCents;
       if (opening == null ||
-          opening < -99999999999999 ||
-          opening > 99999999999999) {
+          opening < -MoneyInput.maxCents ||
+          opening > MoneyInput.maxCents) {
         return 'The opening balance is out of range.';
       }
       if (opening < 0 && opening < -overdraft) {
@@ -598,6 +610,7 @@ class IncomeDraft {
     this.id,
     this.categoryId,
     required this.amount,
+    this.amountText,
     required this.method,
     required this.accountId,
     required this.receivedAt,
@@ -609,6 +622,7 @@ class IncomeDraft {
   final String? id;
   final String? categoryId;
   final num amount;
+  final String? amountText;
   final String method;
   final String? accountId;
   final DateTime receivedAt;
@@ -623,16 +637,17 @@ class IncomeDraft {
   /// Integer cents for `p_amount_cents`, or null when the amount cannot be
   /// represented exactly (never a silently rounded write).
   int? get amountCents {
-    if (amount.isNaN || amount.isInfinite) return null;
-    final cents = (amount * 100).round();
-    if (cents <= 0 || cents > 99999999999999) return null;
-    return cents;
+    final cents = amountText == null
+        ? MoneyInput.fromNumber(amount)
+        : MoneyInput.cents(amountText!);
+    return cents != null && cents > 0 ? cents : null;
   }
 
   IncomeDraft sanitized() => IncomeDraft(
     id: trimmedId,
     categoryId: categoryId?.trim(),
     amount: amount,
+    amountText: amountText,
     method: method.trim(),
     accountId: accountId?.trim(),
     receivedAt: receivedAt,
@@ -644,7 +659,9 @@ class IncomeDraft {
   /// The exact copy the backend would answer, so the UI fails before any
   /// request. Null = valid.
   String? validate() {
-    if (amountCents == null) return 'Amount must be greater than zero.';
+    if (amountCents == null) {
+      return MoneyInput.positiveDraftError(amountText ?? amount.toString());
+    }
     if (!IspExpenseMethods.isKnown(method)) return 'Unknown payment method.';
     if ((accountId ?? '').trim().isEmpty) {
       return 'Select the account this money was received into.';

@@ -1,0 +1,12 @@
+{
+  "APP_ENV": "staging",
+  "SUPABASE_URL": "https://REPLACE_WITH_APPROVED_STAGING_REF.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "REPLACE_WITH_STAGING_PUBLIC_CLIENT_KEY",
+  "API_BASE_URL": "https://staging-api.your-isp.example",
+  "DEEP_LINK_SCHEME": "myisp",
+  "FIREBASE_API_KEY": "",
+  "FIREBASE_APP_ID": "",
+  "FIREBASE_MESSAGING_SENDER_ID": "",
+  "FIREBASE_PROJECT_ID": "",
+  "FIREBASE_STORAGE_BUCKET": ""
+}

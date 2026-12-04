@@ -1,0 +1,74 @@
+﻿{
+    "checked_at_utc":  "2026-10-16T07:31:56.4465844Z",
+    "project_host":  "fcwiqwrwftgssifrkibk.supabase.co",
+    "identity":  "anonymous with configured publishable key",
+    "method":  "GET only; no login, mutation, schema changes or response bodies retained",
+    "interpretation":  "404/PGRST202 is absent or invisible in this role schema cache; not proof of missing migration. Authenticated role and tenant verification remains UNVERIFIED.",
+    "results":  [
+                    {
+                        "path":  "/auth/v1/health",
+                        "http_status":  200,
+                        "code":  null
+                    },
+                    {
+                        "path":  "/rest/v1/",
+                        "http_status":  401,
+                        "code":  null
+                    },
+                    {
+                        "path":  "/rest/v1/rpc/tenant_finance_context",
+                        "http_status":  404,
+                        "code":  "PGRST202"
+                    },
+                    {
+                        "path":  "/rest/v1/rpc/tenant_finance_accounts?p_include_archived=false",
+                        "http_status":  404,
+                        "code":  "PGRST202"
+                    },
+                    {
+                        "path":  "/rest/v1/rpc/tenant_income_categories?p_include_archived=false",
+                        "http_status":  404,
+                        "code":  "PGRST202"
+                    },
+                    {
+                        "path":  "/rest/v1/rpc/tenant_income_list?p_limit=1\u0026p_offset=0",
+                        "http_status":  404,
+                        "code":  "PGRST202"
+                    },
+                    {
+                        "path":  "/rest/v1/rpc/tenant_pnl_report?p_from=2026-10-01T00%3A00%3A00Z\u0026p_to=2026-10-02T00%3A00%3A00Z\u0026p_offset_minutes=360",
+                        "http_status":  404,
+                        "code":  "PGRST202"
+                    },
+                    {
+                        "path":  "/rest/v1/rpc/tenant_reports_overview?p_from=2026-10-01T00%3A00%3A00Z\u0026p_to=2026-10-02T00%3A00%3A00Z\u0026p_offset_minutes=360\u0026p_as_of=2026-10-01",
+                        "http_status":  404,
+                        "code":  "PGRST202"
+                    },
+                    {
+                        "path":  "/rest/v1/rpc/tenant_collection_report_page?p_from=2026-10-01T00%3A00%3A00Z\u0026p_to=2026-10-02T00%3A00%3A00Z\u0026p_offset_minutes=360\u0026p_limit=1",
+                        "http_status":  404,
+                        "code":  "PGRST202"
+                    },
+                    {
+                        "path":  "/rest/v1/finance_accounts?select=id\u0026limit=0",
+                        "http_status":  404,
+                        "code":  "PGRST205"
+                    },
+                    {
+                        "path":  "/rest/v1/account_entries?select=id\u0026limit=0",
+                        "http_status":  404,
+                        "code":  "PGRST205"
+                    },
+                    {
+                        "path":  "/rest/v1/income_categories?select=id\u0026limit=0",
+                        "http_status":  404,
+                        "code":  "PGRST205"
+                    },
+                    {
+                        "path":  "/rest/v1/incomes?select=id\u0026limit=0",
+                        "http_status":  404,
+                        "code":  "PGRST205"
+                    }
+                ]
+}

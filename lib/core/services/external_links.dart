@@ -2,9 +2,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Only approved public contact/checkout links cross the native app boundary.
 Future<void> openExternal(Uri uri) async {
-  if (!['https', 'tel', 'mailto'].contains(uri.scheme) ||
+  if (!['https', 'tel', 'mailto', 'sip'].contains(uri.scheme) ||
       uri.userInfo.isNotEmpty ||
-      (uri.scheme == 'https' && uri.host.isEmpty)) {
+      (uri.scheme == 'https' && uri.host.isEmpty) ||
+      (uri.scheme == 'sip' && uri.path.isEmpty)) {
     throw ArgumentError('Unsupported link');
   }
   if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {

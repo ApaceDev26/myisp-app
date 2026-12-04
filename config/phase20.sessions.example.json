@@ -1,0 +1,13 @@
+{
+  "approved": false,
+  "fixturesApproved": false,
+  "sessions": [
+    {"role": "super_admin", "tokenEnvironment": "MYISP_QA_SUPER_ADMIN_TOKEN", "tenant": null},
+    {"role": "super_admin_employee", "tokenEnvironment": "MYISP_QA_PLATFORM_STAFF_TOKEN", "tenant": null},
+    {"role": "isp_admin", "tokenEnvironment": "MYISP_QA_OWNER_A_TOKEN", "tenant": "QA_TENANT_A_ID"},
+    {"role": "isp_admin", "tokenEnvironment": "MYISP_QA_OWNER_B_TOKEN", "tenant": "QA_TENANT_B_ID"},
+    {"role": "isp_employee", "tokenEnvironment": "MYISP_QA_STAFF_A_TOKEN", "tenant": "QA_TENANT_A_ID", "permissions": []},
+    {"role": "customer", "tokenEnvironment": "MYISP_QA_CUSTOMER_A_TOKEN", "tenant": "QA_TENANT_A_ID"}
+  ],
+  "note": "Existing approved sessions only; role labels are expectations, not authorization. Verify real server membership, grants and entitlements. No passwords or tokens in JSON."
+}

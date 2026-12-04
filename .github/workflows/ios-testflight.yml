@@ -1,0 +1,77 @@
+# Builds the iOS app on a GitHub macOS runner, signs it, and uploads it to TestFlight.
+# Secrets (Settings > Secrets and variables > Actions):
+#   APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8   (App Store Connect API key, .p8 text)
+#   APPLE_TEAM_ID                                           (10-character Team ID)
+#   (optional) GOOGLE_SERVICE_INFO_PLIST_B64                (base64 of GoogleService-Info.plist, for push)
+#   Plus the app's own build settings, if your Android build uses --dart-define values:
+#   APP_DART_DEFINES                                        (e.g. "--dart-define=SUPABASE_URL=... --dart-define=...")
+name: iOS TestFlight
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Optional Firebase config
+        env:
+          B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          if [ -n "$B64" ]; then echo "$B64" | base64 --decode > ios/Runner/GoogleService-Info.plist; fi
+      - name: Dependencies
+        run: flutter pub get
+      - name: App Store Connect API key
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          mkdir -p ~/private_keys ~/.appstoreconnect/private_keys
+          printf '%s' "$KEY_P8" > ~/private_keys/AuthKey_${KEY_ID}.p8
+          cp ~/private_keys/AuthKey_${KEY_ID}.p8 ~/.appstoreconnect/private_keys/
+      - name: Build signed IPA (automatic signing)
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          DEFINES: ${{ secrets.APP_DART_DEFINES }}
+        run: |
+          flutter build ios --release --no-codesign $DEFINES
+          cd ios
+          cat > ExportOptions.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>${TEAM}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PL
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release \
+            -archivePath build/Runner.xcarchive archive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${KEY_ID}.p8 \
+            -authenticationKeyID ${KEY_ID} -authenticationKeyIssuerID ${ISSUER} \
+            DEVELOPMENT_TEAM=${TEAM} CODE_SIGN_STYLE=Automatic
+          xcodebuild -exportArchive -archivePath build/Runner.xcarchive \
+            -exportPath build/ipa -exportOptionsPlist ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${KEY_ID}.p8 \
+            -authenticationKeyID ${KEY_ID} -authenticationKeyIssuerID ${ISSUER}
+      - name: Upload to TestFlight
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: |
+          xcrun altool --upload-app --type ios -f ios/build/ipa/*.ipa \
+            --apiKey ${KEY_ID} --apiIssuer ${ISSUER}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: ios/build/ipa/*.ipa

@@ -784,6 +784,47 @@ void main() {
         await h.client.dispose();
       },
     );
+
+    test('22. ISP package catalog requires packages.view and pins its read to the tenant', () async {
+      final h = customerHarness(
+        role: 'isp_employee',
+        permissions: const ['packages.view'],
+      );
+      await h.login();
+
+      final plans = await h.api.loadTenantPackages();
+      expect(plans.map((plan) => plan.name).toList(), ['Starter 10', 'Pro 50']);
+      final reads = h.requests
+          .where((request) => request.url.path.endsWith('/packages'))
+          .toList();
+      expect(reads, hasLength(1));
+      expect(reads.single.method, 'GET');
+      expect(reads.single.url.queryParameters['tenant_id'], 'eq.$tenantId');
+      expect(
+        reads.single.url.queryParameters['select'],
+        'id,name,download_speed,upload_speed,monthly_price,description',
+      );
+      await h.client.dispose();
+    });
+
+    test(
+      '23. package catalog refuses staff without packages.view before querying',
+      () async {
+        final h = customerHarness(
+          role: 'isp_employee',
+          permissions: const ['customers.view'],
+        );
+        await h.login();
+        final requestsBefore = h.requests.length;
+
+        await expectLater(
+          h.api.loadTenantPackages(),
+          throwsA(isA<PortalFailure>()),
+        );
+        expect(h.requests.length, requestsBefore);
+        await h.client.dispose();
+      },
+    );
   });
 
   // -------------------------------------------------------------------------

@@ -42,7 +42,9 @@ class FakeCustomersSession extends UnconnectedPortalService
   final Future<IspCustomerDetail> Function(String customerId)? detailLoader;
   final queries = <IspCustomerQuery>[];
   final detailIds = <String>[];
-  final UserContext? _context;
+  UserContext? _context;
+
+  void updateContext(UserContext? value) => _context = value;
 
   @override
   UserContext? get userContext => _context;
@@ -568,11 +570,23 @@ void main() {
         {
           'id': 'b1',
           'customer_id': customerId,
-          'amount': 100,
-          'paid': 40,
+          'amount': 100.20,
+          'paid': 40.05,
           'billing_month': '2026-09-01',
-          'due_date': '2026-10-20',
+          // Keep this partial-but-not-overdue fixture future-dated so the
+          // derived invoice status stays deterministic across calendar days.
+          'due_date': '2026-12-20',
           'status': 'partial',
+          'tenant_id': tenantId,
+        },
+        {
+          'id': 'b0',
+          'customer_id': customerId,
+          'amount': 500,
+          'paid': 500,
+          'billing_month': '2026-08-01',
+          'due_date': '2026-09-20',
+          'status': 'paid',
           'tenant_id': tenantId,
         },
       ]
@@ -580,10 +594,11 @@ void main() {
         {
           'id': 'p1',
           'customer_id': customerId,
-          'amount': 40,
+          'amount': 900,
           'method': 'cash',
-          'status': 'successful',
-          'created_at': DateTime.now().toUtc().toIso8601String(),
+          'status': 'refunded',
+          'payment_date': '2026-10-22',
+          'created_at': '2026-10-20T00:00:00Z',
           'tenant_id': tenantId,
         },
       ];
@@ -596,11 +611,17 @@ void main() {
     expect(detail.status, 'active');
     expect(detail.package?.name, 'Starter 10');
     expect(detail.package?.price, 500);
-    expect(detail.outstandingDue, 60);
-    expect(detail.latestBill?.amount, 100);
+    expect(detail.outstandingDue, closeTo(60.15, 0.000001));
+    expect(detail.billingUnavailable, isFalse);
+    expect(detail.latestBill?.amount, 100.20);
     expect(detail.latestBill?.paid, isFalse);
+    expect(detail.latestBill?.paidAmount, 40.05);
+    expect(detail.latestBill?.status, 'Partial');
     expect(detail.recentPayments, hasLength(1));
-    expect(detail.recentPayments.single.amount, 40);
+    expect(detail.recentPayments.single.amount, 900);
+    expect(detail.recentPayments.single.status, 'Refunded');
+    expect(detail.recentPayments.single.date, DateTime(2026, 10, 22));
+    expect(h.rpcParams['customer_outstanding'], {'target': customerId});
 
     // Every supporting read is tenant-pinned too.
     for (final read in h.requests.where(
@@ -618,6 +639,94 @@ void main() {
     }
     await h.client.dispose();
   });
+
+  test(
+    '14b. missing financial permission issues no bill or payment reads',
+    () async {
+      final h = Harness()
+        ..role = 'isp_employee'
+        ..permissions = ['customers.view'];
+      await h.login();
+
+      final detail = await h.api.loadIspCustomerDetail(customerId);
+
+      expect(detail.outstandingDue, isNull);
+      expect(detail.latestBill, isNull);
+      expect(detail.recentPayments, isEmpty);
+      expect(detail.billingUnavailable, isFalse);
+      expect(h.rpcCount('customer_outstanding'), 0);
+      expect(
+        h.requests.where(
+          (request) =>
+              request.url.path.endsWith('/bills') ||
+              request.url.path.endsWith('/payments'),
+        ),
+        isEmpty,
+      );
+      await h.client.dispose();
+    },
+  );
+
+  test(
+    '14c. billing feature disabled issues no outstanding or invoice read',
+    () async {
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..featureFlags['billing'] = false;
+      await h.login();
+
+      final detail = await h.api.loadIspCustomerDetail(customerId);
+
+      expect(detail.outstandingDue, isNull);
+      expect(detail.latestBill, isNull);
+      expect(h.rpcCount('customer_outstanding'), 0);
+      expect(
+        h.requests.where((request) => request.url.path.endsWith('/bills')),
+        isEmpty,
+      );
+      await h.client.dispose();
+    },
+  );
+
+  test(
+    '14c2. billing permission does not grant payment history access',
+    () async {
+      final h = Harness()
+        ..role = 'isp_employee'
+        ..permissions = ['customers.view', 'billing.view'];
+      await h.login();
+
+      final detail = await h.api.loadIspCustomerDetail(customerId);
+
+      expect(detail.outstandingDue, isNotNull);
+      expect(h.rpcCount('customer_outstanding'), 1);
+      expect(
+        h.requests.where((request) => request.url.path.endsWith('/bills')),
+        hasLength(1),
+      );
+      expect(
+        h.requests.where((request) => request.url.path.endsWith('/payments')),
+        isEmpty,
+      );
+      await h.client.dispose();
+    },
+  );
+
+  test(
+    '14d. failed balance RPC stays unavailable instead of becoming zero',
+    () async {
+      final h = Harness()
+        ..role = 'isp_admin'
+        ..customerOutstandingError = 'XX000';
+      await h.login();
+
+      final detail = await h.api.loadIspCustomerDetail(customerId);
+
+      expect(detail.outstandingDue, isNull);
+      expect(detail.billingUnavailable, isTrue);
+      await h.client.dispose();
+    },
+  );
 
   test('15. Cross-tenant and forged detail ids fail closed', () async {
     final h = Harness()
@@ -662,8 +771,12 @@ void main() {
 
   test('16. Unknown status never becomes Active', () async {
     expect(IspCustomerStatus.labelOf('active'), 'Active');
+    expect(IspCustomerStatus.labelOf('pending'), 'Pending');
+    expect(IspCustomerStatus.labelOf('offline'), 'Offline');
     expect(IspCustomerStatus.labelOf('inactive'), 'Inactive');
     expect(IspCustomerStatus.labelOf('suspended'), 'Suspended');
+    expect(IspCustomerStatus.labelOf('expired'), 'Expired');
+    expect(IspCustomerStatus.labelOf('disconnected'), 'Disconnected');
     expect(IspCustomerStatus.labelOf('weird_status'), 'Other');
     expect(IspCustomerStatus.labelOf(''), 'Other');
     expect(IspCustomerStatus.labelOf('   '), 'Other');
@@ -808,6 +921,174 @@ void main() {
     state.dispose();
   });
 
+  testWidgets('16c. connection overview always shows the real service status', (
+    tester,
+  ) async {
+    final session = FakeCustomersSession(
+      detailLoader: (_) => Future.value(
+        const IspCustomerDetail(
+          id: 'c-10',
+          name: 'Disconnected customer',
+          status: 'disconnected',
+        ),
+      ),
+    );
+    final state = AppState(SnapshotRepository(), service: session);
+    await tester.pumpWidget(
+      screenHost(state, const CustomerDetailScreen(customerId: 'c-10')),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Connection'), findsOneWidget);
+    expect(find.text('Service status'), findsOneWidget);
+    expect(find.text('Disconnected'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    state.dispose();
+  });
+
+  testWidgets(
+    '16d. billing overview displays authoritative due and invoice facts',
+    (tester) async {
+      final session = FakeCustomersSession(
+        context: ispAdminContext(),
+        detailLoader: (_) => Future.value(
+          IspCustomerDetail(
+            id: 'c-billing',
+            name: 'Billing customer',
+            status: 'active',
+            outstandingDue: 60.25,
+            latestBill: Invoice(
+              'bill-current',
+              DateTime(2026, 10, 1),
+              100.50,
+              false,
+              status: 'Partial',
+              due: DateTime(2026, 10, 20),
+              paidAmount: 40.25,
+            ),
+            recentPayments: [
+              Payment(
+                DateTime(2026, 10, 22),
+                40.25,
+                'bKash',
+                status: 'Successful',
+              ),
+            ],
+          ),
+        ),
+      );
+      final state = AppState(SnapshotRepository(), service: session);
+      await tester.pumpWidget(
+        screenHost(state, const CustomerDetailScreen(customerId: 'c-billing')),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Billing Summary'), findsOneWidget);
+      expect(find.text('৳ 60.25'), findsOneWidget);
+      expect(find.text('Partial'), findsOneWidget);
+      expect(find.text('৳ 100.50'), findsOneWidget);
+      expect(find.text('৳ 40.25'), findsWidgets);
+      expect(find.textContaining('Last payment summary'), findsOneWidget);
+      expect(find.text('View payments'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      state.dispose();
+    },
+  );
+
+  testWidgets('16e. unavailable billing balance is never rendered as zero', (
+    tester,
+  ) async {
+    final session = FakeCustomersSession(
+      context: ispAdminContext(),
+      detailLoader: (_) => Future.value(
+        const IspCustomerDetail(
+          id: 'c-unavailable',
+          name: 'Unknown balance',
+          status: 'active',
+          billingUnavailable: true,
+        ),
+      ),
+    );
+    final state = AppState(SnapshotRepository(), service: session);
+    await tester.pumpWidget(
+      screenHost(
+        state,
+        const CustomerDetailScreen(customerId: 'c-unavailable'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Unavailable'), findsOneWidget);
+    expect(
+      find.text('Billing balance could not be loaded. Retry customer details.'),
+      findsOneWidget,
+    );
+    expect(find.text('৳ 0'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    state.dispose();
+  });
+
+  testWidgets('16f. employee without billing permission sees no finances', (
+    tester,
+  ) async {
+    final session = FakeCustomersSession(
+      context: ispStaffContext(permissions: ['customers.view']),
+      detailLoader: (_) => Future.value(sampleDetail()),
+    );
+    final state = AppState(SnapshotRepository(), service: session);
+    await tester.pumpWidget(
+      screenHost(state, const CustomerDetailScreen(customerId: 'c-1')),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Billing Summary'), findsNothing);
+    expect(find.text('Recent Payments'), findsNothing);
+    expect(find.text('View invoices'), findsNothing);
+    expect(find.text('View payments'), findsNothing);
+    expect(find.text('Outstanding due'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    state.dispose();
+  });
+
+  testWidgets(
+    '16g. financial detail is hidden after permission context changes',
+    (tester) async {
+      final session = FakeCustomersSession(
+        context: ispAdminContext(),
+        detailLoader: (_) => Future.value(sampleDetail()),
+      );
+      final state = AppState(SnapshotRepository(), service: session);
+      await tester.pumpWidget(
+        screenHost(state, const CustomerDetailScreen(customerId: 'c-1')),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Billing Summary'), findsOneWidget);
+      expect(find.text('৳ 60'), findsOneWidget);
+
+      session.updateContext(ispStaffContext(permissions: ['customers.view']));
+      state.notifyListeners();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(session.detailIds, hasLength(2));
+      expect(find.text('Billing Summary'), findsNothing);
+      expect(find.text('৳ 60'), findsNothing);
+      expect(find.text('Recent Payments'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      state.dispose();
+    },
+  );
+
   testWidgets('17. list and detail fit 320px without horizontal overflow', (
     tester,
   ) async {
@@ -844,6 +1125,7 @@ void main() {
 
     // Detail with long profile/billing values.
     final detailSession = FakeCustomersSession(
+      context: ispAdminContext(),
       detailLoader: (_) => Future.value(sampleDetail()),
     );
     final detailState = AppState(SnapshotRepository(), service: detailSession);

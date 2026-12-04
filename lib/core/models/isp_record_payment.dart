@@ -1,3 +1,5 @@
+import 'money_input.dart';
+
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -41,13 +43,7 @@ abstract final class RecordPaymentRules {
   /// Cents for [value], or null when the value is not a finite number or
   /// exceeds a sane money magnitude (a malformed amount must fail closed
   /// before any backend write).
-  static int? centsOf(num value) {
-    final v = value.toDouble();
-    if (v.isNaN || v.isInfinite) return null;
-    final cents = (v * 100).round();
-    if (cents > 999999999999) return null;
-    return cents;
-  }
+  static int? centsOf(num value) => MoneyInput.fromNumber(value, signed: true);
 
   static double fromCents(int cents) => cents / 100;
 
@@ -99,6 +95,10 @@ enum RecordPaymentState {
   alreadySettled,
   amountExceedsDue,
   duplicate,
+
+  /// An Inactive customer's mobile number now belongs to another customer;
+  /// the number must change before money can be taken.
+  phoneInUse,
   backendConflict,
   backendError,
 
@@ -122,12 +122,17 @@ class RecordPaymentResult {
     this.invoice,
     this.payment,
     this.idempotentReplay = false,
+    this.holderCustomerId,
+    this.holderCustomerCode,
   });
 
   final RecordPaymentState state;
   final String message;
   final IspInvoice? invoice;
   final Payment? payment;
+
+  /// For [RecordPaymentState.phoneInUse]: the customer now using the number.
+  final String? holderCustomerId, holderCustomerCode;
 
   /// True when the backend recognized this attempt's idempotency key and
   /// replayed the ALREADY-APPLIED canonical result instead of writing a
@@ -158,6 +163,7 @@ class RecordPaymentRequest {
     required this.invoiceId,
     required this.customerId,
     required this.amount,
+    this.amountText,
     required this.method,
     required this.idempotencyKey,
     this.transactionId,
@@ -169,6 +175,15 @@ class RecordPaymentRequest {
   /// Requested amount in currency units; validated in cents before any
   /// request and re-validated against the locked remaining due server-side.
   final num amount;
+  final String? amountText;
+  int? get amountCents => amountText == null
+      ? RecordPaymentRules.centsOf(amount)
+      : MoneyInput.cents(amountText!);
+  String? get amountError => amountCents == null
+      ? MoneyInput.error
+      : amountCents! <= 0
+      ? 'Payment amount must be greater than zero.'
+      : null;
   final IspPaymentMethod method;
 
   /// One logical attempt = one key. Reused verbatim when the user retries
@@ -190,6 +205,7 @@ class RecordPaymentRequest {
     invoiceId: invoiceId.trim(),
     customerId: customerId.trim(),
     amount: amount,
+    amountText: amountText,
     method: method,
     idempotencyKey: idempotencyKey.trim(),
     transactionId: _reference.isEmpty ? null : _reference,

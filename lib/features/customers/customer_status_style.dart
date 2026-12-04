@@ -12,7 +12,8 @@ import '../../core/theme/app_theme.dart';
   final normalized = IspCustomerStatus.normalize(status);
   final color = switch (normalized) {
     'active' => AppColors.green,
-    'suspended' || 'expired' => AppColors.red,
+    'pending' || 'offline' => AppColors.amber,
+    'suspended' || 'expired' || 'disconnected' => AppColors.red,
     _ => AppColors.muted,
   };
   return (IspCustomerStatus.labelOf(status), color);

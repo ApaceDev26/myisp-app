@@ -440,7 +440,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Billing day',
-                    helperText: '1–28, optional.',
+                    helperText: 'Bill is generated 7 days early; due on this day.',
                     isDense: true,
                   ),
                   validator: (raw) =>

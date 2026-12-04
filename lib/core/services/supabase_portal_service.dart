@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -15,11 +16,19 @@ import '../models/isp_payments.dart';
 import '../models/isp_record_payment.dart';
 import '../models/isp_reports.dart';
 import '../models/isp_staff.dart';
+import '../models/platform_plan_subscriptions.dart';
+import '../models/platform_staff_directory.dart';
+import '../models/platform_settings.dart';
+import '../models/platform_tenants.dart';
 import '../models/models.dart';
 import '../models/portal_models.dart';
 import '../models/tenant.dart';
 import '../models/user_context.dart';
+import '../models/workspace_account.dart';
 import 'admission_policy.dart';
+import 'auth/auth_link.dart';
+import 'payments/payment_contract.dart';
+import 'profile_contract.dart';
 import 'portal_service.dart';
 import 'tenant_session.dart';
 
@@ -33,9 +42,20 @@ class _RecordPaymentAbort implements Exception {
 
 /// All customer reads use the authenticated SDK, tenant filters AND backend RLS.
 class SupabasePortalService extends UnconnectedPortalService
-    implements TenantSession {
-  SupabasePortalService(this.client);
+    implements TenantSession, AuthLinkConsumer {
+  SupabasePortalService(this.client, {this.apiBaseUrl, this.portalBaseUrl});
   final SupabaseClient client;
+
+  /// VPS backend origin. Null means payment initiation and device token
+  /// registration are not configured; those paths fail closed.
+  final Uri? apiBaseUrl;
+
+  /// Origin of the portal that serves /api/app/login/* (mobile-number sign-in).
+  final Uri? portalBaseUrl;
+
+  /// Fresh access token for the backend API. Never logged.
+  Future<String?> accessToken() async =>
+      client.auth.currentSession?.accessToken;
   static const cacheKey = 'isp.public_tenant.v1';
   @override
   TenantConfig? tenant;
@@ -96,8 +116,18 @@ class SupabasePortalService extends UnconnectedPortalService
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(cacheKey);
     if (saved == null) {
-      await signOut();
-      return false;
+      if (client.auth.currentSession == null) return false;
+      try {
+        if (client.auth.currentSession!.isExpired) {
+          await client.auth.refreshSession();
+        }
+        await _adoptTenant();
+        await _verify();
+        return true;
+      } catch (_) {
+        await signOut();
+        rethrow;
+      }
     }
     try {
       tenant = TenantConfig(Map<String, dynamic>.from(jsonDecode(saved)));
@@ -138,6 +168,174 @@ class SupabasePortalService extends UnconnectedPortalService
     await (await SharedPreferences.getInstance()).remove(cacheKey);
   }
 
+  static String _localPhone(String raw) {
+    var digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('880') && digits.length == 13) {
+      digits = '0${digits.substring(3)}';
+    } else if (digits.length == 10 && digits.startsWith('1')) {
+      digits = '0$digits';
+    }
+    if (!RegExp(r'^01[3-9][0-9]{8}$').hasMatch(digits)) {
+      throw const PortalFailure(
+        'Enter an 11-digit Bangladeshi mobile number in 01XXXXXXXXX format.',
+      );
+    }
+    return digits;
+  }
+
+  Uri _loginEndpoint(String name) {
+    final base = portalBaseUrl;
+    if (base == null) {
+      throw const PortalFailure('Sign-in is not configured in this build.');
+    }
+    return base.replace(path: '/api/app/login/$name');
+  }
+
+  Future<Map<String, dynamic>?> _loginPost(
+    String name,
+    Map<String, String> body,
+  ) async {
+    final response = await http
+        .post(
+          _loginEndpoint(name),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 20));
+    Map<String, dynamic>? data;
+    try {
+      data = _asMap(jsonDecode(response.body));
+    } catch (_) {
+      data = null;
+    }
+    if (response.statusCode >= 500 || (data == null && response.statusCode != 401)) {
+      throw const PortalFailure(
+        'Sign-in is temporarily unavailable. Please try again shortly.',
+      );
+    }
+    return data;
+  }
+
+  @override
+  Future<void> requestLoginOtp(String phone) async {
+    // The answer is identical for every number, so nothing is learned from it.
+    await _loginPost('request', {'phone': _localPhone(phone)});
+  }
+
+  Future<void> _phonePost(String name, Map<String, String> body) async {
+    final token = client.auth.currentSession?.accessToken;
+    final base = portalBaseUrl;
+    if (token == null || base == null) {
+      throw const PortalFailure('Please sign in again.');
+    }
+    final response = await http
+        .post(
+          base.replace(path: '/api/app/phone/$name'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 20));
+    Map<String, dynamic>? data;
+    try {
+      data = _asMap(jsonDecode(response.body));
+    } catch (_) {
+      data = null;
+    }
+    if (data == null || response.statusCode >= 500) {
+      throw const PortalFailure(
+        'The number could not be changed right now. Please try again shortly.',
+      );
+    }
+    if (data['ok'] != true) {
+      throw PortalFailure(
+        data['message']?.toString() ?? 'The number could not be changed.',
+      );
+    }
+  }
+
+  String? _pendingNewPhone;
+
+  @override
+  Future<void> requestPhoneChange(String phone) async {
+    final local = _localPhone(phone);
+    await _phonePost('request', {'phone': local});
+    _pendingNewPhone = local;
+  }
+
+  @override
+  Future<void> confirmPhoneChange(String code) async {
+    final digits = code.trim();
+    if (_pendingNewPhone == null ||
+        !RegExp(r'^[0-9]{6}$').hasMatch(digits)) {
+      throw const PortalFailure('Enter the 6-digit code from the SMS.');
+    }
+    await _phonePost('verify', {'code': digits});
+    _pendingNewPhone = null;
+  }
+
+  @override
+  Future<void> authenticateWithOtp(String phone, String code) async {
+    final digits = code.trim();
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(digits)) {
+      throw const PortalFailure('Enter the 6-digit code from the SMS.');
+    }
+    final generation = _generation;
+    final data = await _loginPost('verify', {
+      'phone': _localPhone(phone),
+      'code': digits,
+    });
+    final tokenHash = data?['token_hash']?.toString() ?? '';
+    if (data?['ok'] != true || tokenHash.isEmpty) {
+      throw PortalFailure(
+        data?['message']?.toString() ?? 'The code is invalid or has expired.',
+      );
+    }
+    try {
+      final response = await client.auth
+          .verifyOTP(type: OtpType.magiclink, tokenHash: tokenHash)
+          .timeout(const Duration(seconds: 20));
+      if (generation != _generation || response.session == null) {
+        await signOut();
+        throw const PortalFailure('Session changed. Please sign in again.');
+      }
+      await _adoptTenant();
+      await _verify();
+    } catch (_) {
+      await signOut();
+      rethrow;
+    }
+  }
+
+  /// The number decides the ISP: after the code is verified, the server tells
+  /// us which ISP the account belongs to. Platform accounts have none.
+  Future<void> _adoptTenant() async {
+    try {
+      if (_asMap(await _rpc('platform_access_context')) != null) {
+        tenant = null;
+        return;
+      }
+    } on PostgrestException catch (error) {
+      if (error.code != '42883') rethrow;
+    }
+    final confirmed = _asMap(await _rpc('confirm_tenant_context', {'identifier': null}));
+    final reference = confirmed?['reference']?.toString() ?? '';
+    if (reference.isEmpty) {
+      throw const PortalFailure('A valid account membership is required.');
+    }
+    final data = _asMap(await _rpc('lookup_public_tenant', {'identifier': reference}));
+    if (data == null) {
+      throw const PortalFailure('Your provider is no longer available.');
+    }
+    tenant = TenantConfig(data);
+    await (await SharedPreferences.getInstance()).setString(
+      cacheKey,
+      jsonEncode(tenant!.data),
+    );
+  }
+
   @override
   Future<void> authenticate(String identity, String password) async {
     if (tenant == null || !tenant!.available) {
@@ -160,9 +358,58 @@ class SupabasePortalService extends UnconnectedPortalService
   }
 
   Future<void> _verify() async {
+    // Platform access is a distinct backend authority, not an ISP tenant
+    // membership. Resolve it through the existing authenticated RPC first;
+    // ordinary ISP accounts receive null and continue through tenant checks.
+    final generation = _generation;
+    Map<String, dynamic>? platformContext;
+    try {
+      platformContext = _asMap(await _rpc('platform_access_context'));
+    } on PostgrestException catch (error) {
+      // Older reviewed schemas may not yet contain this platform context RPC.
+      // Only a missing-function response falls back to the tenant flow.
+      if (error.code != '42883') rethrow;
+    }
+    if (platformContext != null) {
+      final user = (await client.auth.getUser()).user;
+      final rawPlatformRole = platformContext['role']?.toString();
+      final role = switch (rawPlatformRole) {
+        'owner' => 'super_admin',
+        'staff' => 'super_admin_employee',
+        _ => null,
+      };
+      if (role == null ||
+          user == null ||
+          user.id != client.auth.currentUser?.id) {
+        throw const PortalFailure('Please sign in again.');
+      }
+      if (generation != _generation) {
+        throw const PortalFailure('Session changed. Please sign in again.');
+      }
+      final resolved = UserContext.resolve(
+        rawRole: role,
+        userId: user.id,
+        email: user.email,
+        phone: user.phone,
+        rawPermissions: platformContext['permissions'],
+      );
+      final admission = AdmissionPolicy.evaluate(
+        authenticated: client.auth.currentSession != null,
+        context: resolved,
+      );
+      if (!admission.admitted || admission.context == null) {
+        throw PortalFailure(admission.message);
+      }
+      _context = admission.context;
+      _tenantId = null;
+      _customerId = null;
+      _userId = user.id;
+      features.clear();
+      return;
+    }
+
     final selected = tenant?.reference;
     if (selected == null) throw const PortalFailure('Choose your ISP first.');
-    final generation = _generation;
     final confirmed = _asMap(
       await _rpc('confirm_tenant_context', {'identifier': selected}),
     );
@@ -487,7 +734,9 @@ class SupabasePortalService extends UnconnectedPortalService
     final billingOn = context.hasFeature('billing');
     final paymentsOn = context.hasFeature('payments');
     final packagesOn = context.hasFeature('packages');
-    final supportOn = context.hasFeature('support_tickets');
+    final supportOn =
+        context.hasFeature('support_tickets') &&
+        (context.role == AppRole.ispAdmin || context.can('support.view'));
     final serviceRequestsOn = context.hasFeature('service_requests');
 
     // --- Packages: catalog rows the tenant currently offers.
@@ -910,32 +1159,43 @@ class SupabasePortalService extends UnconnectedPortalService
     }
 
     num? outstandingDue;
+    var billingUnavailable = false;
     Invoice? latestBill;
-    if (context.hasFeature('billing')) {
+    final canReadBilling =
+        context.hasFeature('billing') &&
+        _hasTenantReadPermission(context, 'billing.view');
+    if (canReadBilling) {
+      await _adminGuard(permission: 'billing.view');
+      if (generation != _generation) {
+        throw const PortalFailure('Session changed. Please retry.');
+      }
+      try {
+        final value = await _rpc('customer_outstanding', {'target': id});
+        if (generation != _generation) {
+          throw const PortalFailure('Session changed. Please retry.');
+        }
+        outstandingDue = value is num
+            ? value
+            : num.tryParse(value?.toString() ?? '');
+        billingUnavailable = outstandingDue == null;
+      } catch (_) {
+        if (generation != _generation) {
+          throw const PortalFailure('Session changed. Please retry.');
+        }
+        billingUnavailable = true;
+      }
+
       final billRows = await client
           .from('bills')
           .select()
           .eq('tenant_id', tenantId)
           .eq('customer_id', id)
           .order('billing_month', ascending: false)
-          .range(0, 499)
+          .limit(1)
           .timeout(const Duration(seconds: 20));
       if (generation != _generation) {
         throw const PortalFailure('Session changed. Please retry.');
       }
-      num due = 0;
-      for (final billRow in billRows) {
-        if (_excludedInvoiceStatuses.contains(
-          text(billRow, 'status').trim().toLowerCase(),
-        )) {
-          continue;
-        }
-        due += IspDashboardSnapshot.outstandingOf(
-          number(billRow, 'amount'),
-          number(billRow, 'paid'),
-        );
-      }
-      outstandingDue = due;
       if (billRows.isNotEmpty) {
         final latest = billRows.first;
         final billingMonth = DateTime.tryParse(text(latest, 'billing_month'));
@@ -943,13 +1203,21 @@ class SupabasePortalService extends UnconnectedPortalService
           // Only built from a real parseable invoice row — never invented.
           final amount = number(latest, 'amount');
           final paid = number(latest, 'paid');
+          final dueDate = DateTime.tryParse(text(latest, 'due_date'));
+          final remaining = IspDashboardSnapshot.outstandingOf(amount, paid);
+          final rawStatus = text(latest, 'status');
           latestBill = Invoice(
             text(latest, 'id'),
             billingMonth,
             amount,
-            IspDashboardSnapshot.outstandingOf(amount, paid) == 0,
-            status: label(text(latest, 'status')),
-            due: DateTime.tryParse(text(latest, 'due_date')),
+            remaining == 0,
+            status: IspInvoiceStatus.labelOf(
+              rawStatus: rawStatus,
+              remaining: remaining,
+              paidAmount: paid,
+              dueDate: dueDate,
+            ),
+            due: dueDate,
             paidAmount: paid,
           );
         }
@@ -957,7 +1225,14 @@ class SupabasePortalService extends UnconnectedPortalService
     }
 
     final payments = <Payment>[];
-    if (context.hasFeature('payments')) {
+    final canReadPayments =
+        context.hasFeature('payments') &&
+        _hasTenantReadPermission(context, 'payments.view');
+    if (canReadPayments) {
+      await _adminGuard(permission: 'payments.view');
+      if (generation != _generation) {
+        throw const PortalFailure('Session changed. Please retry.');
+      }
       final paymentRows = await client
           .from('payments')
           .select()
@@ -970,7 +1245,9 @@ class SupabasePortalService extends UnconnectedPortalService
         throw const PortalFailure('Session changed. Please retry.');
       }
       for (final paymentRow in paymentRows) {
-        final created = DateTime.tryParse(text(paymentRow, 'created_at'));
+        final created =
+            DateTime.tryParse(text(paymentRow, 'payment_date')) ??
+            DateTime.tryParse(text(paymentRow, 'created_at'));
         if (created == null) continue; // never fabricate a payment date
         payments.add(
           Payment(
@@ -979,7 +1256,7 @@ class SupabasePortalService extends UnconnectedPortalService
             text(paymentRow, 'method'),
             id: text(paymentRow, 'id'),
             transactionId: paymentRow['transaction_id'],
-            status: label(text(paymentRow, 'status')),
+            status: IspPaymentStatus.labelOf(text(paymentRow, 'status')),
           ),
         );
       }
@@ -1007,10 +1284,88 @@ class SupabasePortalService extends UnconnectedPortalService
       notes: _optionalText(row, 'notes'),
       package: plan,
       outstandingDue: outstandingDue,
+      billingUnavailable: billingUnavailable,
       latestBill: latestBill,
       recentPayments: payments,
     );
   }
+
+  @override
+  Future<Map<String, dynamic>> loadCustomerTrafficHistory(
+    String customerId, {
+    String? cursor,
+    String? month,
+    String? from,
+    String? to,
+  }) async {
+    await _adminGuard(anyOfPermissions: const {'network.bandwidth.view'});
+    if (customerId.trim().isEmpty ||
+        customerId.trim().length > 128 ||
+        (_context?.customerId != null &&
+            _context?.customerId != customerId.trim())) {
+      throw const PortalFailure('Customer not found or no longer available.');
+    }
+    final id = customerId.trim();
+    if (id.isEmpty || id.length > 128) {
+      throw const PortalFailure('Customer not found or no longer available.');
+    }
+    final base = apiBaseUrl;
+    if (base == null) {
+      throw const PortalFailure(
+        'Traffic history is not configured for this build.',
+      );
+    }
+    final session = client.auth.currentSession;
+    if (session == null) throw const PortalFailure('Please sign in again.');
+    final path = base.path.endsWith('/')
+        ? base.path.substring(0, base.path.length - 1)
+        : base.path;
+    final params = <String, String>{'customerId': id, 'limit': '50'};
+    if (cursor != null) params['cursor'] = cursor;
+    if (month != null) params['month'] = month;
+    if (from != null) params['from'] = from;
+    if (to != null) params['to'] = to;
+    final uri = base.replace(
+      path: '$path/v1/traffic/history',
+      queryParameters: params,
+    );
+    http.Response response;
+    try {
+      response = await http
+          .get(
+            uri,
+            headers: {
+              'authorization': 'Bearer ${session.accessToken}',
+              'accept': 'application/json',
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (_) {
+      throw const PortalFailure(
+        'Traffic history could not be reached. Check your connection and retry.',
+      );
+    }
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw const PortalFailure(
+        'Your role cannot view this customer traffic history.',
+      );
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw const PortalFailure(
+        'Traffic history is unavailable. The integration service or migration may not be ready.',
+      );
+    }
+    final value = jsonDecode(response.body);
+    if (value is! Map<String, dynamic>) {
+      throw const PortalFailure(
+        'Traffic history returned an invalid response.',
+      );
+    }
+    return value;
+  }
+
+  bool _hasTenantReadPermission(UserContext context, String permission) =>
+      !context.role.requiresExplicitPermission || context.can(permission);
 
   /// One tenant-pinned, server-side filtered page of invoices: search,
   /// status and due-date filters run inside PostgREST, the row window is
@@ -1870,7 +2225,7 @@ class SupabasePortalService extends UnconnectedPortalService
       );
     }
     // Malformed amounts fail before a single backend request.
-    final amountError = RecordPaymentRules.amountError(request.amount);
+    final amountError = request.amountError;
     if (amountError != null) {
       _abort(
         RecordPaymentResult(
@@ -1879,7 +2234,7 @@ class SupabasePortalService extends UnconnectedPortalService
         ),
       );
     }
-    final cents = RecordPaymentRules.centsOf(request.amount)!;
+    final cents = request.amountCents!;
     // A key the uuid column could never store must fail here, not in a
     // round-trip to the backend.
     final idempotencyKey = request.idempotencyKey;
@@ -2000,6 +2355,16 @@ class SupabasePortalService extends UnconnectedPortalService
       'invoice_not_found' => outcome(RecordPaymentState.invoiceNotFound),
       'already_settled' => outcome(RecordPaymentState.alreadySettled),
       'amount_exceeds_due' => outcome(RecordPaymentState.amountExceedsDue),
+      'phone_in_use' => RecordPaymentResult(
+        state: RecordPaymentState.phoneInUse,
+        message: message,
+        holderCustomerId: envelope['holder'] is Map
+            ? (envelope['holder'] as Map)['id']?.toString()
+            : null,
+        holderCustomerCode: envelope['holder'] is Map
+            ? (envelope['holder'] as Map)['code']?.toString()
+            : null,
+      ),
       'duplicate_reference' ||
       'idempotency_conflict' => outcome(RecordPaymentState.duplicate),
       // Plan gates the server refused BEFORE (or instead of) any write: a
@@ -2405,6 +2770,36 @@ class SupabasePortalService extends UnconnectedPortalService
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
+  /// The ISP Packages workspace uses the existing tenant-scoped packages
+  /// table and RLS policy, with its own exact grant. The caller cannot supply
+  /// a tenant id; the verified session supplies it and database RLS remains
+  /// authoritative.
+  @override
+  Future<List<Plan>> loadTenantPackages() async {
+    await _adminGuard(permission: 'packages.view');
+    final context = _context!;
+    if (!context.hasFeature('packages')) {
+      throw const PortalFailure(
+        'Packages are not available on the current plan.',
+      );
+    }
+    final tenantId = _tenantId;
+    if (tenantId == null || tenantId.isEmpty) {
+      throw const PortalFailure('Please sign in again.');
+    }
+    final generation = _generation;
+    final rows = await client
+        .from('packages')
+        .select('id,name,download_speed,upload_speed,monthly_price,description')
+        .eq('tenant_id', tenantId)
+        .order('name')
+        .timeout(const Duration(seconds: 20));
+    if (generation != _generation) {
+      throw const PortalFailure('Session changed. Please retry.');
+    }
+    return rows.map((row) => _plan(row)).toList();
+  }
+
   // --- Phase 15: tenant staff & permissions (list / add / edit / status).
   // Every call goes through `_adminGuard` and ONE SECURITY DEFINER RPC
   // that derives the tenant from the caller's membership; tenant ids and
@@ -2803,15 +3198,59 @@ class SupabasePortalService extends UnconnectedPortalService
   /// Row cap every report preview uses (the backend clamps independently).
   static const int _reportRowLimit = 50;
 
+  @override
+  Future<IspReportsOverview> loadIspReportsOverview(
+    IspReportRange range,
+  ) async => IspReportsOverview.fromEnvelope(
+    await _reportEnvelope(
+      'tenant_reports_overview',
+      {
+        'p_from': range.fromUtcIso,
+        'p_to': range.toUtcIso,
+        'p_as_of': IspReportRange.localToday(),
+        'p_offset_minutes': DateTime.now().timeZoneOffset.inMinutes,
+      },
+      requiredFeatures: const {'billing', 'payments', 'customers'},
+    ),
+  );
+
+  @override
+  Future<IspCollectionPage> loadIspCollectionPage(
+    IspCollectionPageQuery query,
+  ) async => IspCollectionPage.fromEnvelope(
+    await _reportEnvelope(
+      'tenant_collection_report_page',
+      {
+        'p_from': query.range.fromUtcIso,
+        'p_to': query.range.toUtcIso,
+        'p_offset_minutes': query.range.offsetMinutes,
+        'p_limit': query.safeLimit,
+        'p_offset': query.safeOffset,
+        'p_search': query.search.trim().isEmpty ? null : query.search.trim(),
+        'p_sort': query.sortValue,
+        'p_dir': query.ascending ? 'asc' : 'desc',
+      },
+      requiredFeatures: const {'payments'},
+    ),
+  );
+
   /// The one reports gate + envelope fetch shared by all seven RPCs:
   /// `_adminGuard(permission: 'reports.view')` runs BEFORE any report
   /// request (a denied caller issues zero report calls), and a payload
   /// that is not a map fails closed instead of fabricating zeros.
   Future<Map<String, dynamic>> _reportEnvelope(
     String rpc,
-    Map<String, dynamic> params,
-  ) async {
+    Map<String, dynamic> params, {
+    Set<String> requiredFeatures = const {},
+  }) async {
     await _adminGuard(permission: IspReportAccess.viewPermission);
+    if (requiredFeatures.any(
+      (feature) => !(_context?.hasFeature(feature) ?? false),
+    )) {
+      throw const PortalFailure(
+        'This report is not available on the current plan.',
+      );
+    }
     final generation = _generation;
     final response = await _rpc(rpc, params);
     if (generation != _generation) {
@@ -2961,6 +3400,306 @@ class SupabasePortalService extends UnconnectedPortalService
       overview: overview,
       automation: health,
     );
+  }
+
+  /// Re-resolve the authenticated platform access context before every
+  /// platform read. A stale client grant or tenant role can never authorize
+  /// this service; the RPC's own permission check is the final boundary.
+  Future<void> _platformPermissionGuard(
+    String permission, {
+    required String denialMessage,
+  }) async {
+    final context = _context;
+    final currentUserId = client.auth.currentUser?.id;
+    if (context == null ||
+        !context.isResolved ||
+        (context.role != AppRole.superAdmin &&
+            context.role != AppRole.superAdminEmployee) ||
+        currentUserId == null ||
+        _userId != currentUserId ||
+        context.userId != currentUserId) {
+      throw const PortalFailure('Please sign in again.');
+    }
+    if (context.role == AppRole.superAdminEmployee &&
+        !context.can(permission)) {
+      throw PortalFailure(denialMessage);
+    }
+
+    final generation = _generation;
+    final access = _asMap(await _rpc('platform_access_context'));
+    final backendRole = access?['role']?.toString();
+    final backendPermissions = access?['permissions'];
+    final backendHasGrant =
+        backendPermissions is Iterable &&
+        backendPermissions.whereType<String>().contains(permission);
+    final roleMatches = context.role == AppRole.superAdmin
+        ? backendRole == 'owner'
+        : backendRole == 'staff' && backendHasGrant;
+    if (generation != _generation ||
+        client.auth.currentUser?.id != currentUserId ||
+        !roleMatches) {
+      throw const PortalFailure(
+        'Your platform access changed. Sign in again to continue.',
+      );
+    }
+  }
+
+  Future<int> _platformOwnerGuard() async {
+    final context = _context;
+    final currentUserId = client.auth.currentUser?.id;
+    if (context == null ||
+        !context.isResolved ||
+        context.role != AppRole.superAdmin ||
+        currentUserId == null ||
+        _userId != currentUserId ||
+        context.userId != currentUserId) {
+      throw const PortalFailure(
+        'Only the platform owner can view platform staff.',
+      );
+    }
+    final generation = _generation;
+    final access = _asMap(await _rpc('platform_access_context'));
+    if (generation != _generation ||
+        client.auth.currentUser?.id != currentUserId ||
+        access?['role'] != 'owner') {
+      throw const PortalFailure(
+        'Your platform access changed. Sign in again to continue.',
+      );
+    }
+    return generation;
+  }
+
+  @override
+  Future<List<PlatformStaffSummary>> loadPlatformStaffDirectory() async {
+    try {
+      final generation = await _platformOwnerGuard();
+      final raw = await _rpc('platform_staff_list');
+      if (generation != _generation || client.auth.currentUser?.id != _userId) {
+        throw const PortalFailure('Session changed. Please retry.');
+      }
+      if (raw is! List) {
+        throw const FormatException('Invalid platform staff response.');
+      }
+      final rows = <PlatformStaffSummary>[];
+      for (final value in raw) {
+        if (value is! Map) {
+          throw const FormatException('Invalid platform staff row.');
+        }
+        rows.add(
+          PlatformStaffSummary.fromJson(Map<String, dynamic>.from(value)),
+        );
+      }
+      return List.unmodifiable(rows);
+    } on PortalFailure {
+      rethrow;
+    } on PostgrestException {
+      throw const PortalFailure(
+        'Platform staff could not be loaded. Check your access and retry.',
+      );
+    } on TimeoutException {
+      throw const PortalFailure('Platform staff took too long to load. Retry.');
+    } on FormatException {
+      throw const PortalFailure(
+        'Platform staff data is unavailable right now.',
+      );
+    }
+  }
+
+  @override
+  Future<PlatformSettingsSnapshot?> loadPlatformSettings() async {
+    try {
+      await _platformPermissionGuard(
+        'settings',
+        denialMessage: 'You do not have permission to view platform settings.',
+      );
+      final generation = _generation;
+      final raw = await _rpc('platform_read', {
+        'section': 'settings',
+        'filters': <String, dynamic>{},
+      });
+      if (generation != _generation || client.auth.currentUser?.id != _userId) {
+        throw const PortalFailure('Session changed. Please retry.');
+      }
+      if (raw == null) return null;
+      final payload = _asMap(raw);
+      if (payload == null) {
+        throw const FormatException('Invalid platform settings response.');
+      }
+      return PlatformSettingsSnapshot.fromJson(payload);
+    } on PortalFailure {
+      rethrow;
+    } on PostgrestException {
+      throw const PortalFailure(
+        'Platform settings could not be loaded. Check your access and retry.',
+      );
+    } on TimeoutException {
+      throw const PortalFailure(
+        'Platform settings took too long to load. Retry.',
+      );
+    } on FormatException {
+      throw const PortalFailure('Platform settings are unavailable right now.');
+    }
+  }
+
+  @override
+  Future<PlatformTenantPage> loadPlatformTenants(
+    PlatformTenantQuery query,
+  ) async {
+    final status = query.status;
+    if (status != null && !platformTenantStatuses.contains(status)) {
+      throw const PortalFailure('Choose a valid tenant status.');
+    }
+    try {
+      await _platformPermissionGuard(
+        'tenants',
+        denialMessage: 'You do not have permission to view ISP companies.',
+      );
+      final page = query.page.clamp(1, 100000);
+      final payload = _asMap(
+        await _rpc('platform_read', {
+          'section': 'tenants',
+          'filters': query.toFilters(),
+        }),
+      );
+      if (payload == null) {
+        throw const FormatException('Invalid platform tenant response.');
+      }
+      final result = PlatformTenantPage.fromJson(payload, page: page);
+      if (client.auth.currentUser?.id != _userId) {
+        throw const PortalFailure('Session changed. Please retry.');
+      }
+      return result;
+    } on PortalFailure {
+      rethrow;
+    } on PostgrestException {
+      throw const PortalFailure(
+        'ISP companies could not be loaded. Check your access and retry.',
+      );
+    } on TimeoutException {
+      throw const PortalFailure('ISP companies took too long to load. Retry.');
+    } on FormatException {
+      throw const PortalFailure('ISP companies are unavailable right now.');
+    }
+  }
+
+  static final RegExp _uuidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+  );
+
+  @override
+  Future<PlatformTenantDetail?> loadPlatformTenantDetail(
+    String tenantId,
+  ) async {
+    final id = tenantId.trim();
+    if (!_uuidPattern.hasMatch(id)) {
+      throw const PortalFailure('Tenant was not found.');
+    }
+    try {
+      await _platformPermissionGuard(
+        'tenants',
+        denialMessage: 'You do not have permission to view ISP companies.',
+      );
+      final payload = _asMap(
+        await _rpc('platform_read', {
+          'section': 'tenant',
+          'filters': {'id': id},
+        }),
+      );
+      if (payload == null) return null;
+      final detail = PlatformTenantDetail.fromJson(payload);
+      if (detail.id.toLowerCase() != id.toLowerCase() ||
+          client.auth.currentUser?.id != _userId) {
+        throw const PortalFailure('Session changed. Please retry.');
+      }
+      return detail;
+    } on PortalFailure {
+      rethrow;
+    } on PostgrestException {
+      throw const PortalFailure(
+        'Tenant details could not be loaded. Check your access and retry.',
+      );
+    } on TimeoutException {
+      throw const PortalFailure('Tenant details took too long to load. Retry.');
+    } on FormatException {
+      throw const PortalFailure('Tenant details are unavailable right now.');
+    }
+  }
+
+  @override
+  Future<PlatformPlanPage> loadPlatformPlans(PlatformPlansQuery query) async {
+    try {
+      await _platformPermissionGuard(
+        'plans',
+        denialMessage: 'You do not have permission to view platform plans.',
+      );
+      final page = query.page.clamp(1, 100000);
+      final payload = _asMap(
+        await _rpc('platform_read', {
+          'section': 'plans',
+          'filters': query.toFilters(),
+        }),
+      );
+      if (payload == null) {
+        throw const FormatException('Invalid platform plan response.');
+      }
+      final result = PlatformPlanPage.fromJson(payload, page: page);
+      if (client.auth.currentUser?.id != _userId) {
+        throw const PortalFailure('Session changed. Please retry.');
+      }
+      return result;
+    } on PortalFailure {
+      rethrow;
+    } on PostgrestException {
+      throw const PortalFailure(
+        'Platform plans could not be loaded. Check your access and retry.',
+      );
+    } on TimeoutException {
+      throw const PortalFailure('Platform plans took too long to load. Retry.');
+    } on FormatException {
+      throw const PortalFailure('Platform plans are unavailable right now.');
+    }
+  }
+
+  @override
+  Future<PlatformSubscriptionPage> loadPlatformSubscriptions(
+    PlatformSubscriptionsQuery query,
+  ) async {
+    try {
+      await _platformPermissionGuard(
+        'subscriptions',
+        denialMessage:
+            'You do not have permission to view platform subscriptions.',
+      );
+      final page = query.page.clamp(1, 100000);
+      final payload = _asMap(
+        await _rpc('platform_read', {
+          'section': 'subscriptions',
+          'filters': query.toFilters(),
+        }),
+      );
+      if (payload == null) {
+        throw const FormatException('Invalid platform subscription response.');
+      }
+      final result = PlatformSubscriptionPage.fromJson(payload, page: page);
+      if (client.auth.currentUser?.id != _userId) {
+        throw const PortalFailure('Session changed. Please retry.');
+      }
+      return result;
+    } on PortalFailure {
+      rethrow;
+    } on PostgrestException {
+      throw const PortalFailure(
+        'Platform subscriptions could not be loaded. Check your access and retry.',
+      );
+    } on TimeoutException {
+      throw const PortalFailure(
+        'Platform subscriptions took too long to load. Retry.',
+      );
+    } on FormatException {
+      throw const PortalFailure(
+        'Platform subscriptions are unavailable right now.',
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -3135,6 +3874,8 @@ class SupabasePortalService extends UnconnectedPortalService
               ? null
               : normalized.categoryId,
           'p_amount_cents': normalized.amountCents,
+          if (normalized.accountId?.isNotEmpty == true)
+            'p_account_id': normalized.accountId,
           'p_method': normalized.method,
           'p_spent_at': normalized.spentAt.toUtc().toIso8601String(),
           'p_description': normalized.description,
@@ -3635,8 +4376,9 @@ class SupabasePortalService extends UnconnectedPortalService
     }
     // `require_expenses('expenses.approve')` — without the grant (and
     // without owner/admin authority) ZERO backend calls are issued. The
-    // backend independently refuses any row the caller may not decide;
-    // its row-level policy stays the real boundary for self-approval.
+    // backend independently scopes the row to the caller's tenant. The
+    // explicit approve grant permits self-approval in the current SQL;
+    // there is no separate creator-versus-approver prohibition.
     if (!FinanceAccess.canApprove(_context)) {
       return ApprovalMutationResult.denied();
     }
@@ -3902,6 +4644,81 @@ class SupabasePortalService extends UnconnectedPortalService
     date(r, 'created_at'),
     priority: text(r, 'priority'),
   );
+
+  /// Staff inbox reads are separately guarded from the customer-owned ticket
+  /// methods below. Tenant identity is taken only from the confirmed session.
+  @override
+  Future<List<SupportTicket>> loadIspSupportTickets() async {
+    await _adminGuard(permission: 'support.view');
+    if (!_context!.hasFeature('support_tickets')) {
+      throw const PortalFailure(
+        'This module is not available on the current plan.',
+      );
+    }
+    final generation = _generation;
+    final rows = await client
+        .from('support_tickets')
+        .select('id,subject,description,status,priority,created_at')
+        .eq('tenant_id', _tenantId!)
+        .order('created_at', ascending: false)
+        .limit(100)
+        .timeout(const Duration(seconds: 20));
+    if (generation != _generation) {
+      throw const PortalFailure('Session changed. Please retry.');
+    }
+    return rows.map<SupportTicket>(_ticket).toList();
+  }
+
+  @override
+  Future<TicketDetail> loadIspSupportTicket(String ticketId) async {
+    await _adminGuard(permission: 'support.view');
+    if (!_context!.hasFeature('support_tickets')) {
+      throw const PortalFailure(
+        'This module is not available on the current plan.',
+      );
+    }
+    if (!RegExp(r'^[0-9a-f-]{36}$', caseSensitive: false).hasMatch(ticketId)) {
+      throw const PortalFailure('Ticket not found.');
+    }
+    final generation = _generation;
+    final tenantId = _tenantId!;
+    final rows = await client
+        .from('support_tickets')
+        .select('id,subject,description,category,status,priority,created_at')
+        .eq('tenant_id', tenantId)
+        .eq('id', ticketId)
+        .limit(1)
+        .timeout(const Duration(seconds: 20));
+    if (generation != _generation) {
+      throw const PortalFailure('Session changed. Please retry.');
+    }
+    if (rows.isEmpty) throw const PortalFailure('Ticket not found.');
+    final messages = await client
+        .from('ticket_messages')
+        .select('author_id,message,created_at')
+        .eq('tenant_id', tenantId)
+        .eq('ticket_id', ticketId)
+        .order('created_at', ascending: true)
+        .limit(300)
+        .timeout(const Duration(seconds: 20));
+    if (generation != _generation) {
+      throw const PortalFailure('Session changed. Please retry.');
+    }
+    return TicketDetail(
+      _ticket(rows.single),
+      category: label(text(rows.single, 'category')),
+      history: messages
+          .map<TicketEvent>(
+            (row) => TicketEvent(
+              DateTime.parse(text(row, 'created_at')),
+              text(row, 'message'),
+              author: row['author_id'] == _userId ? 'You' : 'Other participant',
+            ),
+          )
+          .toList(),
+    );
+  }
+
   @override
   Future<Customer> profile() async => _customer(await _profile());
   @override
@@ -4275,8 +5092,432 @@ class SupabasePortalService extends UnconnectedPortalService
   }
 
   @override
+  Future<AuthLinkResult> completeAuthLink(AuthLink link) async {
+    if (!link.isUsable) {
+      return link.expired ? AuthLinkResult.expired : AuthLinkResult.invalid;
+    }
+    try {
+      if (link.tokenHash != null) {
+        final type = switch (link.kind) {
+          AuthLinkKind.recovery => OtpType.recovery,
+          AuthLinkKind.invite => OtpType.invite,
+          AuthLinkKind.confirmation => OtpType.signup,
+          AuthLinkKind.unknown => null,
+        };
+        if (type == null) return AuthLinkResult.invalid;
+        final response = await client.auth
+            .verifyOTP(type: type, tokenHash: link.tokenHash)
+            .timeout(const Duration(seconds: 20));
+        if (response.session == null) return AuthLinkResult.invalid;
+      } else {
+        await client.auth
+            .getSessionFromUrl(link.callbackUri)
+            .timeout(const Duration(seconds: 20));
+      }
+      if (client.auth.currentSession == null) return AuthLinkResult.invalid;
+      // A recovery link establishes a session even before the tenant is
+      // known. Resolve the normal context only after the password is reset;
+      // invite/confirmation links do it now when discovery is already cached.
+      if (link.kind != AuthLinkKind.recovery &&
+          tenant?.reference != null &&
+          tenant!.available) {
+        await _verify();
+      }
+      return link.kind == AuthLinkKind.recovery
+          ? AuthLinkResult.recovered
+          : AuthLinkResult.signedIn;
+    } on AuthException catch (error) {
+      final text = '${error.code ?? ''} ${error.message}'.toLowerCase();
+      return text.contains('expired') ||
+              text.contains('otp_expired') ||
+              text.contains('invalid claim')
+          ? AuthLinkResult.expired
+          : AuthLinkResult.invalid;
+    } catch (_) {
+      return AuthLinkResult.invalid;
+    }
+  }
+
+  @override
+  Future<void> changePassword(String current, String next) async {
+    if (next.length < 6 || next.length > 72) {
+      throw const PortalFailure(
+        'Use 6–72 characters (letters, digits or symbols).',
+      );
+    }
+    final user = client.auth.currentUser;
+    if (user == null) throw const PortalFailure('Please sign in again.');
+    // Re-authenticate before a normal password change. A recovery session is
+    // already proof of mailbox control, so the current password is not asked.
+    if (current.isNotEmpty) {
+      final email = _context?.email ?? user.email;
+      if (email == null || email.isEmpty) {
+        throw const PortalFailure(
+          'Change the password from a signed-in session.',
+        );
+      }
+      try {
+        await client.auth
+            .signInWithPassword(email: email, password: current)
+            .timeout(const Duration(seconds: 20));
+      } on AuthException {
+        throw const PortalFailure('Current password is incorrect.');
+      }
+    }
+    try {
+      await client.auth
+          .updateUser(UserAttributes(password: next))
+          .timeout(const Duration(seconds: 20));
+    } on AuthException catch (error) {
+      final message = error.message.toLowerCase();
+      throw PortalFailure(
+        message.contains('weak') || message.contains('password')
+            ? 'Choose a stronger password.'
+            : 'The password could not be changed. Try again.',
+      );
+    }
+  }
+
+  @override
+  Future<TenantBusinessProfile> loadTenantBusinessProfile() async {
+    await _adminGuard(permission: 'settings.view');
+    final row = await client
+        .from('tenants')
+        .select('name,email,phone,address')
+        .eq('id', _tenantId!)
+        .maybeSingle()
+        .timeout(const Duration(seconds: 20));
+    if (row == null) {
+      throw const PortalFailure('Tenant profile is unavailable.');
+    }
+    return TenantBusinessProfile(
+      name: _optionalText(row, 'name') ?? '',
+      email: _optionalText(row, 'email'),
+      phone: _optionalText(row, 'phone'),
+      address: _optionalText(row, 'address'),
+      canEdit: _context?.role == AppRole.ispAdmin,
+    );
+  }
+
+  @override
+  Future<void> saveTenantBusinessProfile(TenantBusinessProfile profile) async {
+    await _adminGuard(permission: 'settings.view');
+    if (_context?.role != AppRole.ispAdmin) {
+      throw const PortalFailure(
+        'Only the ISP owner or an administrator can change business settings.',
+      );
+    }
+    final name = profile.name.trim();
+    if (name.isEmpty || name.length > 120) {
+      throw const PortalFailure('Enter a business name (1-120 characters).');
+    }
+    final email = profile.email?.trim() ?? '';
+    if (email.isNotEmpty &&
+        !RegExp(r'^[^@ ]+@[^@ ]+\.[^@ ]+$').hasMatch(email)) {
+      throw const PortalFailure('Enter a valid business email.');
+    }
+    try {
+      await _rpc('save_isp_profile', {
+        'profile': {
+          'name': name,
+          'email': email,
+          'phone': profile.phone?.trim() ?? '',
+          'address': profile.address?.trim() ?? '',
+        },
+      });
+    } on PostgrestException catch (error) {
+      if (error.code == '42501' || error.message.contains('Forbidden')) {
+        throw const PortalFailure(
+          'Only the ISP owner or an administrator can change business settings.',
+        );
+      }
+      if (error.message.contains('Subscription restricted')) {
+        throw const PortalFailure(
+          'Your subscription is restricted. Contact the platform administrator.',
+        );
+      }
+      if (error.message.contains('Invalid profile')) {
+        throw const PortalFailure('Check the business details and retry.');
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<PlatformAccount> loadPlatformAccount() async {
+    final context = _context;
+    if (context == null ||
+        !context.isResolved ||
+        (context.role != AppRole.superAdmin &&
+            context.role != AppRole.superAdminEmployee)) {
+      throw const PortalFailure(
+        'You do not have permission to view this account.',
+      );
+    }
+    final data = _asMap(await _rpc('platform_access_context'));
+    if (data == null) {
+      throw const PortalFailure('Platform account is unavailable.');
+    }
+    final rawPermissions = data['permissions'];
+    return PlatformAccount(
+      name: _optionalText(data, 'name') ?? '',
+      role: _optionalText(data, 'role') ?? context.role.value,
+      permissions: rawPermissions is Iterable
+          ? rawPermissions
+                .whereType<String>()
+                .map((p) => p.toLowerCase())
+                .toSet()
+          : const {},
+      email: context.email ?? client.auth.currentUser?.email,
+    );
+  }
+
+  @override
+  Future<void> updateProfile(ProfileUpdate update) async {
+    final context = _context;
+    if (context == null || context.role != AppRole.customer || tenant == null) {
+      throw const PortalFailure('Please sign in again.');
+    }
+    final nameError = profileNameError(update.name);
+    final phoneError = profilePhoneError(update.phone);
+    final emailError = profileEmailError(update.email);
+    final addressError = profileAddressError(update.address);
+    if (nameError != null ||
+        phoneError != null ||
+        emailError != null ||
+        addressError != null) {
+      throw PortalFailure(
+        nameError ?? phoneError ?? emailError ?? addressError!,
+      );
+    }
+    try {
+      final data = _asMap(
+        await _rpc('customer_update_own_profile', {
+          'p_name': update.name.trim(),
+          'p_phone': update.phone.trim(),
+          'p_email': update.email.trim().isEmpty ? null : update.email.trim(),
+          'p_address': update.address.trim().isEmpty
+              ? null
+              : update.address.trim(),
+        }),
+      );
+      if (data?['ok'] != true) {
+        throw PortalFailure(
+          _optionalText(data ?? const {}, 'message') ??
+              'The profile could not be saved.',
+        );
+      }
+    } on PostgrestException catch (error) {
+      if (error.code == '42501') {
+        throw const PortalFailure('Please sign in again.');
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<List<TenantNotification>> loadTenantNotifications() async {
+    await _adminGuard(permission: 'notifications.view');
+    final data = _asMap(
+      await _rpc('staff_notification_inbox', {'p_limit': 100}),
+    );
+    final raw = data?['items'];
+    if (raw is! Iterable) {
+      throw const PortalFailure('Notifications are unavailable. Try again.');
+    }
+    return raw.whereType<Map>().map((row) {
+      final r = Map<String, dynamic>.from(row);
+      return TenantNotification(
+        id: text(r, 'recipient_id'),
+        title: text(r, 'title'),
+        body: text(r, 'message'),
+        createdAt: DateTime.tryParse(text(r, 'created_at')),
+        read: r['read_at'] != null,
+        entityId: _optionalText(r, 'notification_id'),
+      );
+    }).toList();
+  }
+
+  @override
+  Future<void> markTenantNotificationRead(String id) =>
+      _setTenantNotificationRead(id, true);
+
+  @override
+  Future<void> markTenantNotificationUnread(String id) =>
+      _setTenantNotificationRead(id, false);
+
+  Future<void> _setTenantNotificationRead(String id, bool read) async {
+    await _adminGuard(permission: 'notifications.view');
+    if (id.trim().isEmpty) {
+      throw const PortalFailure('Notification is unavailable.');
+    }
+    try {
+      final data = _asMap(
+        await _rpc('staff_notification_set_read', {
+          'p_recipient_id': id,
+          'p_read': read,
+        }),
+      );
+      if (data?['ok'] != true) {
+        throw PortalFailure(
+          _optionalText(data ?? const {}, 'message') ??
+              'That notification is unavailable.',
+        );
+      }
+    } on PostgrestException catch (error) {
+      if (error.code == '42501') {
+        throw const PortalFailure(
+          'You do not have permission to update notifications.',
+        );
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<StaffSelfProfile> loadStaffSelfProfile() async {
+    _requireTenantStaff();
+    try {
+      final data = _asMap(await _rpc('staff_self_profile'));
+      if (data == null) {
+        throw const PortalFailure('Profile is unavailable.');
+      }
+      return StaffSelfProfile(
+        name: _optionalText(data, 'name') ?? '',
+        phone: _optionalText(data, 'phone'),
+        email: _optionalText(data, 'email'),
+        role: _optionalText(data, 'role'),
+      );
+    } on PostgrestException catch (error) {
+      if (error.code == '42501') {
+        throw const PortalFailure('Please sign in again.');
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> saveStaffSelfProfile(String name, String phone) async {
+    _requireTenantStaff();
+    final nameError = profileNameError(name);
+    final phoneError = phone.trim().isEmpty ? null : profilePhoneError(phone);
+    if (nameError != null || phoneError != null) {
+      throw PortalFailure(nameError ?? phoneError!);
+    }
+    try {
+      final data = _asMap(
+        await _rpc('staff_update_own_profile', {
+          'p_name': name.trim(),
+          'p_phone': phone.trim().isEmpty ? null : phone.trim(),
+        }),
+      );
+      if (data?['ok'] != true) {
+        throw PortalFailure(
+          _optionalText(data ?? const {}, 'message') ??
+              'The profile could not be saved.',
+        );
+      }
+    } on PostgrestException catch (error) {
+      if (error.code == '42501') {
+        throw const PortalFailure('Please sign in again.');
+      }
+      rethrow;
+    }
+  }
+
+  void _requireTenantStaff() {
+    final context = _context;
+    if (context == null ||
+        !context.isResolved ||
+        (context.role != AppRole.ispAdmin &&
+            context.role != AppRole.ispEmployee) ||
+        !context.hasTenant ||
+        _tenantId == null ||
+        _userId != client.auth.currentUser?.id ||
+        tenant == null) {
+      throw const PortalFailure('Please sign in again.');
+    }
+  }
+
+  @override
+  Future<PaymentSession> requestPayment(PaymentRequest request) async {
+    final context = _context;
+    if (context == null ||
+        !context.exposesCustomerPortal ||
+        context.tenantId == null) {
+      throw const PortalFailure('Please sign in again.');
+    }
+    final billId = request.billId.trim();
+    if (!isPaymentBillId(billId)) {
+      throw const PortalFailure('Select a bill before paying.');
+    }
+    final gateway = paymentGatewayFor(request.method);
+    if (gateway == null) {
+      throw const PortalFailure('Choose a supported payment method.');
+    }
+    final base = apiBaseUrl;
+    if (base == null) {
+      throw const PortalFailure(
+        'Online payment is not configured for this build. Contact your ISP.',
+      );
+    }
+    final session = client.auth.currentSession;
+    if (session == null) throw const PortalFailure('Please sign in again.');
+    final uri = base.replace(
+      path:
+          '${base.path.endsWith('/') ? base.path.substring(0, base.path.length - 1) : base.path}/v1/payments',
+    );
+    http.Response response;
+    try {
+      response = await http
+          .post(
+            uri,
+            headers: {
+              'authorization': 'Bearer ${session.accessToken}',
+              'content-type': 'application/json',
+              'accept': 'application/json',
+            },
+            body: jsonEncode({'billId': billId, 'gateway': gateway}),
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      throw const PortalFailure(
+        'The payment service could not be reached. Check your connection and retry.',
+      );
+    }
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw const PortalFailure(
+        'Your session cannot start this payment. Sign in again.',
+      );
+    }
+    if (response.statusCode == 503) {
+      throw const PortalFailure(
+        'Online payment is temporarily unavailable. Try again later.',
+      );
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw const PortalFailure('The payment could not be started.');
+    }
+    final body = _asMap(jsonDecode(response.body));
+    final intentId = body?['intentId']?.toString() ?? '';
+    final checkout = Uri.tryParse(body?['checkoutUrl']?.toString() ?? '');
+    if (intentId.isEmpty || !isSafeCheckoutUri(checkout)) {
+      throw const PortalFailure(
+        'The payment provider returned an unusable link.',
+      );
+    }
+    return PaymentSession(intentId, checkout!);
+  }
+
+  @override
   Future<void> signOut() async {
     _clear();
     await client.auth.signOut(scope: SignOutScope.local);
+    // The number decides the ISP at the next sign-in, so nothing about the
+    // previous account's ISP stays behind.
+    tenant = null;
+    try {
+      await (await SharedPreferences.getInstance()).remove(cacheKey);
+    } catch (_) {}
   }
 }

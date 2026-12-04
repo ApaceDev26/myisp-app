@@ -508,6 +508,7 @@ class Harness {
   ///   platform screen must survive (metrics render, health omitted).
   final Map<String, Map<String, dynamic>> reportEnvelopes = {};
   String? reportRpcError;
+  String? customerOutstandingError;
 
   /// Phase-17 knobs: the six tenant expense RPCs. Same contract as
   /// [reportEnvelopes] — an unset RPC falls back to
@@ -521,6 +522,14 @@ class Harness {
   Object? platformAutomation = platformAutomationFixture();
   bool platformAutomationMissing = false;
   String? platformReadError;
+  List<Map<String, dynamic>> platformTenantRows = [];
+  List<Map<String, dynamic>> platformStaffRows = [];
+  Map<String, dynamic>? platformSettings;
+  Map<String, dynamic>? platformTenantDetail;
+  List<Map<String, dynamic>> platformPlanRows = [];
+  int? platformPlanTotal;
+  List<Map<String, dynamic>> platformSubscriptionRows = [];
+  int? platformSubscriptionTotal;
 
   /// Last request body per RPC endpoint — the p_from / p_to /
   /// p_offset_minutes sanity assertions (params must travel exactly as
@@ -805,6 +814,20 @@ class Harness {
             };
     } else if (path.endsWith('/public_platform_branding')) {
       data = {'app_name': 'Platform'};
+    } else if (path.endsWith('/platform_access_context')) {
+      data = switch (role) {
+        'super_admin' => {
+          'name': 'Fixture Platform Owner',
+          'role': 'owner',
+          'permissions': permissions ?? <String>[],
+        },
+        'super_admin_employee' => {
+          'name': 'Fixture Platform Staff',
+          'role': 'staff',
+          'permissions': permissions ?? <String>[],
+        },
+        _ => null,
+      };
     } else if (path.endsWith('/confirm_tenant_context')) {
       data = {
         'reference': mismatch ? 'other' : reference,
@@ -931,6 +954,27 @@ class Harness {
       }
     } else if (path.endsWith('/customer_network_status')) {
       data = networkRows;
+    } else if (path.endsWith('/customer_outstanding')) {
+      if (customerOutstandingError != null) {
+        return _error(req, customerOutstandingError!);
+      }
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      rpcParams['customer_outstanding'] = body;
+      final target = body['target']?.toString();
+      data = billRows
+          .where(
+            (row) =>
+                row['customer_id']?.toString() == target &&
+                (row['tenant_id'] == null ||
+                    row['tenant_id']?.toString() == tenantId),
+          )
+          .fold<num>(
+            0,
+            (sum, row) =>
+                sum +
+                (num.tryParse(row['amount']?.toString() ?? '') ?? 0) -
+                (num.tryParse(row['paid']?.toString() ?? '') ?? 0),
+          );
     } else if (path.endsWith('/bills')) {
       if (req.method == 'PATCH') {
         // The only invoice write the app performs: the conditional
@@ -1028,7 +1072,43 @@ class Harness {
       }
       final platformBody = jsonDecode(req.body) as Map<String, dynamic>;
       rpcParams['platform_read'] = platformBody;
-      data = platformOverview;
+      final section = platformBody['section']?.toString();
+      if (section == 'tenants') {
+        final filters = platformBody['filters'] as Map<String, dynamic>? ?? {};
+        data = {
+          'rows': platformTenantRows,
+          'total': platformTenantRows.length,
+          'page': int.tryParse(filters['page']?.toString() ?? '') ?? 1,
+        };
+      } else if (section == 'tenant') {
+        final filters = platformBody['filters'] as Map<String, dynamic>? ?? {};
+        data =
+            platformTenantDetail != null &&
+                platformTenantDetail!['id']?.toString() ==
+                    filters['id']?.toString()
+            ? platformTenantDetail
+            : null;
+      } else if (section == 'plans') {
+        final filters = platformBody['filters'] as Map<String, dynamic>? ?? {};
+        data = {
+          'rows': platformPlanRows,
+          'total': platformPlanTotal ?? platformPlanRows.length,
+          'page': int.tryParse(filters['page']?.toString() ?? '') ?? 1,
+        };
+      } else if (section == 'subscriptions') {
+        final filters = platformBody['filters'] as Map<String, dynamic>? ?? {};
+        data = {
+          'rows': platformSubscriptionRows,
+          'total': platformSubscriptionTotal ?? platformSubscriptionRows.length,
+          'page': int.tryParse(filters['page']?.toString() ?? '') ?? 1,
+        };
+      } else if (section == 'settings') {
+        data = platformSettings;
+      } else {
+        data = platformOverview;
+      }
+    } else if (path.endsWith('/platform_staff_list')) {
+      data = platformStaffRows;
     } else if (path.endsWith('/platform_automation_health')) {
       if (platformAutomationMissing) {
         // The shape of a backend that predates the OPTIONAL health RPC:

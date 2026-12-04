@@ -1,0 +1,426 @@
+{
+  "status": "LOCAL_STATIC_PASS",
+  "hosted": "BLOCKED",
+  "limitations": "Chronological graph plus explicit finance edges; not PostgreSQL execution or exhaustive dependency resolution",
+  "migrations": [
+    {
+      "order": 1,
+      "name": "202610020001_initial.sql",
+      "version": "202610020001",
+      "sha256": "10621677ccd4a51e175470562f287266edb5eb677cd8178abbf0dcf97a537853",
+      "runAfter": null
+    },
+    {
+      "order": 2,
+      "name": "202610020002_tenant_foundation.sql",
+      "version": "202610020002",
+      "sha256": "3db1246e60d6824b47f6871b0d18bf6032f3856ba0733f94da8803d484036774",
+      "runAfter": "202610020001_initial.sql"
+    },
+    {
+      "order": 3,
+      "name": "202610020003_tenant_isolation.sql",
+      "version": "202610020003",
+      "sha256": "bded377c45747b25785c49fac0beb54cba0f7f46df8b1c77763affee6d26c27a",
+      "runAfter": "202610020002_tenant_foundation.sql"
+    },
+    {
+      "order": 4,
+      "name": "202610020004_platform_admin.sql",
+      "version": "202610020004",
+      "sha256": "718ed628365786a88446725057635560787b1496b27ae0440ea35c4a210d8a0c",
+      "runAfter": "202610020003_tenant_isolation.sql"
+    },
+    {
+      "order": 5,
+      "name": "202610020005_feature_limits.sql",
+      "version": "202610020005",
+      "sha256": "3f9b5f5375dcbb1e22990edcfcf5f0507ecda7eea3868ca71ffbb66477025501",
+      "runAfter": "202610020004_platform_admin.sql"
+    },
+    {
+      "order": 6,
+      "name": "202610020006_white_label_domains.sql",
+      "version": "202610020006",
+      "sha256": "f54dc655c9a77b2a6a67c2dfc5498d3eb994eced56857e33367bfd7041dfbf40",
+      "runAfter": "202610020005_feature_limits.sql"
+    },
+    {
+      "order": 7,
+      "name": "202610020007_customer_notification_read.sql",
+      "version": "202610020007",
+      "sha256": "f1fae7ea628b29213055f503b1d7f7d82b3519fbfb697c38ccce85fde51e6d93",
+      "runAfter": "202610020006_white_label_domains.sql"
+    },
+    {
+      "order": 8,
+      "name": "202610020008_network_backend.sql",
+      "version": "202610020008",
+      "sha256": "b1e1cdceedc974234fdb971ad5cb764968f8ce23f8023a9e6f8639b01d996e3a",
+      "runAfter": "202610020007_customer_notification_read.sql"
+    },
+    {
+      "order": 9,
+      "name": "202610030009_admin_operations.sql",
+      "version": "202610030009",
+      "sha256": "7244ed70eaa6ad0915e5f6f41480378721a0687b1cc2c2df0f418fc892b7650a",
+      "runAfter": "202610020008_network_backend.sql"
+    },
+    {
+      "order": 10,
+      "name": "202610030010_platform_www_host.sql",
+      "version": "202610030010",
+      "sha256": "3e662130d5b0ff51a70015e6871b1ea886e245c1d5060defbc57ceb9c49529d5",
+      "runAfter": "202610030009_admin_operations.sql"
+    },
+    {
+      "order": 11,
+      "name": "202610030011_portal_architecture.sql",
+      "version": "202610030011",
+      "sha256": "40728b29223362487ec925a3a898e7955f89df1913d613f406597e90d9c68ecc",
+      "runAfter": "202610030010_platform_www_host.sql"
+    },
+    {
+      "order": 12,
+      "name": "202610030012_network_operations.sql",
+      "version": "202610030012",
+      "sha256": "fa84160ede6047ae838178cf92b198a7ee3e690fd286485d13a751c48585fef3",
+      "runAfter": "202610030011_portal_architecture.sql"
+    },
+    {
+      "order": 13,
+      "name": "202610060013_admin_operations_layer.sql",
+      "version": "202610060013",
+      "sha256": "fc9665eab1be20e95bb66530022c3ccffcd7a39fa58ab6e17bc73f82115fa143",
+      "runAfter": "202610030012_network_operations.sql"
+    },
+    {
+      "order": 14,
+      "name": "202610070014_tenant_automation_status.sql",
+      "version": "202610070014",
+      "sha256": "41f39ad6447e60ee96830db529af89375d0b031eb14b8642502c29ede2482531",
+      "runAfter": "202610060013_admin_operations_layer.sql"
+    },
+    {
+      "order": 15,
+      "name": "202610070015_isp_self_registration.sql",
+      "version": "202610070015",
+      "sha256": "dff0cd2500a9220599e15fbca865261f6fec561a2a21e9e39af6e03182dd15a6",
+      "runAfter": "202610070014_tenant_automation_status.sql"
+    },
+    {
+      "order": 16,
+      "name": "202610070016_record_tenant_payment.sql",
+      "version": "202610070016",
+      "sha256": "46075421558de1898e39cfcd12a1382d111efd9bf43fe6e4a84de78555c278ae",
+      "runAfter": "202610070015_isp_self_registration.sql"
+    },
+    {
+      "order": 17,
+      "name": "202610070017_registration_documents.sql",
+      "version": "202610070017",
+      "sha256": "7e5f982eb8b51b9ca2d98bf2728973e5231a92ecd68d2bb8d9e490194cbe6a73",
+      "runAfter": "202610070016_record_tenant_payment.sql"
+    },
+    {
+      "order": 18,
+      "name": "202610070018_tenant_customer_mutations.sql",
+      "version": "202610070018",
+      "sha256": "7406240623a83813c9a56c0b028ebaa43981cb4eb7f84bcd4729f1efefb780d7",
+      "runAfter": "202610070017_registration_documents.sql"
+    },
+    {
+      "order": 19,
+      "name": "202610080001_registration_notification_message_id.sql",
+      "version": "202610080001",
+      "sha256": "44e588822c4e81b07e475eab0fc5781cf2381d44b97e7f10e05efec7695acb1b",
+      "runAfter": "202610070018_tenant_customer_mutations.sql"
+    },
+    {
+      "order": 20,
+      "name": "202610080002_sms_provider_config.sql",
+      "version": "202610080002",
+      "sha256": "1ff7ba45f3cc951848554a13d623d6dc0e3f193524dea06cd0b83ce7fc22c1b9",
+      "runAfter": "202610080001_registration_notification_message_id.sql"
+    },
+    {
+      "order": 21,
+      "name": "202610080003_tenant_sms_gateway.sql",
+      "version": "202610080003",
+      "sha256": "dc630783ec0091c7441a728d5ff35c64f2763186543db2263d4d6bd787b95134",
+      "runAfter": "202610080002_sms_provider_config.sql"
+    },
+    {
+      "order": 22,
+      "name": "202610080004_tenant_staff_management.sql",
+      "version": "202610080004",
+      "sha256": "39b6f2751d45c75ca9a1b44edabb1fd3f9d645238e59864aaa0483dfda754658",
+      "runAfter": "202610080003_tenant_sms_gateway.sql"
+    },
+    {
+      "order": 23,
+      "name": "202610080005_data_migration.sql",
+      "version": "202610080005",
+      "sha256": "9a31f1975f119f266907791f3a4638fbff1ccdec8632f918e3528708ef15491d",
+      "runAfter": "202610080004_tenant_staff_management.sql"
+    },
+    {
+      "order": 24,
+      "name": "202610080006_tenant_reports.sql",
+      "version": "202610080006",
+      "sha256": "7da28cea93395f41072443042cf2838cdbc9b16e896d3b4f3a5b25590cce5bf0",
+      "runAfter": "202610080005_data_migration.sql"
+    },
+    {
+      "order": 25,
+      "name": "202610090001_tenant_expenses.sql",
+      "version": "202610090001",
+      "sha256": "5a268b6c684782c5cda48713302d5cd19dc43ac6c33b2b12b01b46eb47587fc1",
+      "runAfter": "202610080006_tenant_reports.sql"
+    },
+    {
+      "order": 26,
+      "name": "202610090002_tenant_finance.sql",
+      "version": "202610090002",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "runAfter": "202610090001_tenant_expenses.sql"
+    },
+    {
+      "order": 27,
+      "name": "202610090003_tenant_reports_overview.sql",
+      "version": "202610090003",
+      "sha256": "90877ea8b1210f54b336d595035ddfc93594c7265b4805409f5a31eff9f0f497",
+      "runAfter": "202610090002_tenant_finance.sql"
+    },
+    {
+      "order": 28,
+      "name": "202610140001_login_throttling.sql",
+      "version": "202610140001",
+      "sha256": "9791071839f8c3405a07597e80b239f5e0ab11aa6260e00e391aec2d34d3b837",
+      "runAfter": "202610090003_tenant_reports_overview.sql"
+    }
+  ],
+  "dependencies": [
+    [
+      "202610020002",
+      "202610020001",
+      "tenant foundation extends initial business schema"
+    ],
+    [
+      "202610020003",
+      "202610020002",
+      "membership and tenant foreign keys"
+    ],
+    [
+      "202610080004",
+      "202610020003",
+      "current_tenant_id and tenant_context"
+    ],
+    [
+      "202610080006",
+      "202610080004",
+      "staff_actor and reports.view"
+    ],
+    [
+      "202610090001",
+      "202610080004",
+      "permission catalog and staff_actor"
+    ],
+    [
+      "202610090002",
+      "202610090001",
+      "expense table/functions and permission constraint"
+    ],
+    [
+      "202610090002",
+      "202610080006",
+      "require_reports for P&L"
+    ],
+    [
+      "202610090003",
+      "202610080006",
+      "require_reports for overview/page"
+    ]
+  ],
+  "contracts": [
+    {
+      "rpc": "tenant_finance_accounts",
+      "signature": "p_include_archived boolean default false",
+      "parameters": [
+        "p_include_archived"
+      ],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_finance_account_save",
+      "signature": "p_id uuid default null, p_name text default null, p_kind text default null, p_opening_cents bigint default null, p_overdraft_cents bigint default null, p_active boolean default true",
+      "parameters": [
+        "p_id",
+        "p_name",
+        "p_kind",
+        "p_opening_cents",
+        "p_overdraft_cents",
+        "p_active"
+      ],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_finance_settings",
+      "signature": "p_approval_required boolean",
+      "parameters": [
+        "p_approval_required"
+      ],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_income_categories",
+      "signature": "p_include_archived boolean default false",
+      "parameters": [
+        "p_include_archived"
+      ],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_income_category_save",
+      "signature": "p_id uuid default null, p_name text default null, p_description text default null, p_active boolean default true",
+      "parameters": [
+        "p_id",
+        "p_name",
+        "p_description",
+        "p_active"
+      ],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_income_list",
+      "signature": "p_from timestamp with time zone default null, p_to timestamp with time zone default null, p_category_id uuid default null, p_method text default null, p_account_id uuid default null, p_status text default 'all', p_search text default null, p_limit integer default 20, p_offset integer default 0",
+      "parameters": [
+        "p_from",
+        "p_to",
+        "p_category_id",
+        "p_method",
+        "p_account_id",
+        "p_status",
+        "p_search",
+        "p_limit",
+        "p_offset"
+      ],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_income_save",
+      "signature": "p_id uuid default null, p_category_id uuid default null, p_amount_cents bigint default null, p_method text default null, p_account_id uuid default null, p_received_at timestamp with time zone default null, p_description text default null, p_reference text default null, p_note text default null",
+      "parameters": [
+        "p_id",
+        "p_category_id",
+        "p_amount_cents",
+        "p_method",
+        "p_account_id",
+        "p_received_at",
+        "p_description",
+        "p_reference",
+        "p_note"
+      ],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_income_void",
+      "signature": "p_id uuid",
+      "parameters": [
+        "p_id"
+      ],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_expense_approve",
+      "signature": "p_id uuid, p_decision text default 'approve', p_note text default null",
+      "parameters": [
+        "p_id",
+        "p_decision",
+        "p_note"
+      ],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_pnl_report",
+      "signature": "p_from timestamp with time zone, p_to timestamp with time zone, p_offset_minutes integer default 0",
+      "parameters": [
+        "p_from",
+        "p_to",
+        "p_offset_minutes"
+      ],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_finance_context",
+      "signature": "",
+      "parameters": [],
+      "migration": "202610090002_tenant_finance.sql",
+      "sha256": "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_reports_overview",
+      "signature": "p_from timestamp with time zone, p_to timestamp with time zone, p_as_of date, p_offset_minutes integer default 0",
+      "parameters": [
+        "p_from",
+        "p_to",
+        "p_as_of",
+        "p_offset_minutes"
+      ],
+      "migration": "202610090003_tenant_reports_overview.sql",
+      "sha256": "90877ea8b1210f54b336d595035ddfc93594c7265b4805409f5a31eff9f0f497",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    },
+    {
+      "rpc": "tenant_collection_report_page",
+      "signature": "p_from timestamp with time zone, p_to timestamp with time zone, p_offset_minutes integer default 0, p_limit integer default 50, p_offset integer default 0, p_search text default null, p_sort text default 'created_at', p_dir text default 'desc'",
+      "parameters": [
+        "p_from",
+        "p_to",
+        "p_offset_minutes",
+        "p_limit",
+        "p_offset",
+        "p_search",
+        "p_sort",
+        "p_dir"
+      ],
+      "migration": "202610090003_tenant_reports_overview.sql",
+      "sha256": "90877ea8b1210f54b336d595035ddfc93594c7265b4805409f5a31eff9f0f497",
+      "local": "PASS",
+      "hosted": "BLOCKED"
+    }
+  ]
+}

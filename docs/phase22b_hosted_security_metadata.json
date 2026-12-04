@@ -1,0 +1,1942 @@
+{
+  "policies": [
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "admin_users",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customers",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customers",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('customers'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('customers'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customers",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('customers'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "packages",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "packages",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('packages'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('packages'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "packages",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('packages'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "bills",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "payments",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "support_tickets",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "support_tickets",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('support_tickets'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('support_tickets'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "support_tickets",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('support_tickets'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "service_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "service_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('service_requests'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('service_requests'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "service_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('service_requests'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "new_connection_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "new_connection_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('new_connection_requests'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('new_connection_requests'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "new_connection_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('new_connection_requests'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "maintenance_notices",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "maintenance_notices",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('maintenance_notices'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('maintenance_notices'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "maintenance_notices",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('maintenance_notices'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "offers",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "offers",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('offers'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('offers'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "offers",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('offers'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notifications",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notifications",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('notifications'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('notifications'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notifications",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('notifications'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notification_recipients",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notification_recipients",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('notification_recipients'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('notification_recipients'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notification_recipients",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('notification_recipients'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "ticket_messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "ticket_messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('ticket_messages'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('ticket_messages'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "ticket_messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('ticket_messages'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customer_connections",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customer_connections",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('customer_connections'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('customer_connections'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customer_connections",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('customer_connections'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "staff_notes",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "staff_notes",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('staff_notes'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('staff_notes'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "staff_notes",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('staff_notes'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "app_settings",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "app_settings",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('app_settings'::text)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('app_settings'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "app_settings",
+      "permissive": "PERMISSIVE",
+      "policyname": "admin_update",
+      "schemaname": "public",
+      "with_check": "can_manage('app_settings'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() = ANY (ARRAY['super_admin'::text, 'admin'::text]))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "audit_logs",
+      "permissive": "PERMISSIVE",
+      "policyname": "audit_admin",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = auth.uid())",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customers",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_self",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(status = 'active'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "packages",
+      "permissive": "PERMISSIVE",
+      "policyname": "available_packages",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "own_customer(customer_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "bills",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_bills",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "own_customer(customer_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "payments",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_payments",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "own_customer(customer_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "support_tickets",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_tickets",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "support_tickets",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_create_ticket",
+      "schemaname": "public",
+      "with_check": "(own_customer(customer_id) AND (status = 'open'::text) AND (assigned_to IS NULL))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "own_customer(customer_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "service_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_requests",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "service_requests",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_create_request",
+      "schemaname": "public",
+      "with_check": "(own_customer(customer_id) AND (status = 'submitted'::text))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "own_customer(customer_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customer_connections",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_connection",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "own_customer(customer_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notification_recipients",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_notifications",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((status = 'sent'::text) AND (EXISTS ( SELECT 1\n   FROM notification_recipients r\n  WHERE ((r.notification_id = notifications.id) AND own_customer(r.customer_id)))))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notifications",
+      "permissive": "PERMISSIVE",
+      "policyname": "notification_content",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM support_tickets t\n  WHERE ((t.id = ticket_messages.ticket_id) AND own_customer(t.customer_id))))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "ticket_messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_messages",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "ticket_messages",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_write_message",
+      "schemaname": "public",
+      "with_check": "((author_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM support_tickets t\n  WHERE ((t.id = ticket_messages.ticket_id) AND own_customer(t.customer_id)))))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((status = 'active'::text) AND ((CURRENT_DATE >= start_date) AND (CURRENT_DATE <= end_date)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "offers",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_offers",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM customers c\n  WHERE ((c.user_id = auth.uid()) AND (c.area = maintenance_notices.area))))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "maintenance_notices",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_maintenance",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "bills",
+      "permissive": "PERMISSIVE",
+      "policyname": "bill_create",
+      "schemaname": "public",
+      "with_check": "(can_manage('bills'::text) AND (paid = (0)::numeric))"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(can_manage('bills'::text) AND (paid = (0)::numeric))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "bills",
+      "permissive": "PERMISSIVE",
+      "policyname": "bill_update",
+      "schemaname": "public",
+      "with_check": "(can_manage('bills'::text) AND (paid = (0)::numeric))"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "can_manage('tenant_branches'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "tenant_branches",
+      "permissive": "PERMISSIVE",
+      "policyname": "branch_update",
+      "schemaname": "public",
+      "with_check": "can_manage('tenant_branches'::text)"
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "payments",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_create",
+      "schemaname": "public",
+      "with_check": "(can_manage('payments'::text) AND (status = 'pending'::text) AND (verified_by IS NULL))"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(can_manage('payments'::text) AND (status = 'pending'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "payments",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_update",
+      "schemaname": "public",
+      "with_check": "(can_manage('payments'::text) AND (status = 'pending'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "admin_users",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customers",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "packages",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "bills",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "payments",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "support_tickets",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "service_requests",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "new_connection_requests",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "maintenance_notices",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "offers",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notifications",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notification_recipients",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "ticket_messages",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customer_connections",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "staff_notes",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "app_settings",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "audit_logs",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "tenants",
+      "permissive": "PERMISSIVE",
+      "policyname": "tenant_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(auth_user_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "tenant_users",
+      "permissive": "PERMISSIVE",
+      "policyname": "membership_self",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((status = 'active'::text) AND (( SELECT current_tenant_id() AS current_tenant_id) IS NOT NULL))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "plans",
+      "permissive": "PERMISSIVE",
+      "policyname": "plan_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((tenant_id = ( SELECT current_tenant_id() AS current_tenant_id)) AND (admin_role() = ANY (ARRAY['super_admin'::text, 'admin'::text])))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "subscriptions",
+      "permissive": "PERMISSIVE",
+      "policyname": "subscription_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "tenant_branches",
+      "permissive": "RESTRICTIVE",
+      "policyname": "tenant_isolation",
+      "schemaname": "public",
+      "with_check": "(tenant_id = ( SELECT current_tenant_id() AS current_tenant_id))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(admin_role() IS NOT NULL)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "tenant_branches",
+      "permissive": "PERMISSIVE",
+      "policyname": "branch_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "tenant_branches",
+      "permissive": "PERMISSIVE",
+      "policyname": "branch_insert",
+      "schemaname": "public",
+      "with_check": "can_manage('tenant_branches'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "admin_users",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('customers'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customers",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('customers'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customers",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('packages'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "packages",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('packages'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "packages",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('billing'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "bills",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('billing'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "bills",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('payments'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "payments",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('payments'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "payments",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('support_tickets'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "support_tickets",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('support_tickets'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "support_tickets",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('service_requests'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "service_requests",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('service_requests'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "service_requests",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "new_connection_requests",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "maintenance_notices",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('offers'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "offers",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('offers'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "offers",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('notifications'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notifications",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('notifications'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notifications",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('notifications'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notification_recipients",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('notifications'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notification_recipients",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('support_tickets'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "ticket_messages",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('support_tickets'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "ticket_messages",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('customer_app'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customer_connections",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('customer_app'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customer_connections",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "staff_notes",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "app_settings",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "tenant_feature_enabled('multiple_branches'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "tenant_branches",
+      "permissive": "RESTRICTIVE",
+      "policyname": "feature_access",
+      "schemaname": "public",
+      "with_check": "tenant_feature_enabled('multiple_branches'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "tenant_branches",
+      "permissive": "RESTRICTIVE",
+      "policyname": "customer_app_access",
+      "schemaname": "public",
+      "with_check": "((NOT (EXISTS ( SELECT 1\n   FROM tenant_users m\n  WHERE ((m.auth_user_id = auth.uid()) AND (m.role = 'customer'::text))))) OR tenant_feature_enabled('customer_app'::text))"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "own_customer(customer_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "notification_recipients",
+      "permissive": "PERMISSIVE",
+      "policyname": "customer_notification_read_update",
+      "schemaname": "public",
+      "with_check": "own_customer(customer_id)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "integration.allowed(tenant_id, 'notifications'::text)",
+      "roles": [
+        "isp_worker"
+      ],
+      "tablename": "notifications",
+      "permissive": "PERMISSIVE",
+      "policyname": "integration_worker",
+      "schemaname": "public",
+      "with_check": "integration.allowed(tenant_id, 'notifications'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "integration.allowed(tenant_id, 'notifications'::text)",
+      "roles": [
+        "isp_worker"
+      ],
+      "tablename": "notification_recipients",
+      "permissive": "PERMISSIVE",
+      "policyname": "integration_worker",
+      "schemaname": "public",
+      "with_check": "integration.allowed(tenant_id, 'notifications'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "integration.allowed(tenant_id, 'customers'::text)",
+      "roles": [
+        "isp_worker"
+      ],
+      "tablename": "customers",
+      "permissive": "PERMISSIVE",
+      "policyname": "integration_worker",
+      "schemaname": "public",
+      "with_check": "integration.allowed(tenant_id, 'customers'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "integration.allowed(tenant_id, 'packages'::text)",
+      "roles": [
+        "isp_worker"
+      ],
+      "tablename": "packages",
+      "permissive": "PERMISSIVE",
+      "policyname": "integration_worker",
+      "schemaname": "public",
+      "with_check": "integration.allowed(tenant_id, 'packages'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "integration.allowed(tenant_id, 'billing'::text)",
+      "roles": [
+        "isp_worker"
+      ],
+      "tablename": "bills",
+      "permissive": "PERMISSIVE",
+      "policyname": "integration_worker",
+      "schemaname": "public",
+      "with_check": "integration.allowed(tenant_id, 'billing'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "integration.allowed(tenant_id, 'payments'::text)",
+      "roles": [
+        "isp_worker"
+      ],
+      "tablename": "payments",
+      "permissive": "PERMISSIVE",
+      "policyname": "integration_worker",
+      "schemaname": "public",
+      "with_check": "integration.allowed(tenant_id, 'payments'::text)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "integration.allowed(tenant_id, 'customer_app'::text)",
+      "roles": [
+        "isp_worker"
+      ],
+      "tablename": "customer_connections",
+      "permissive": "PERMISSIVE",
+      "policyname": "integration_worker",
+      "schemaname": "public",
+      "with_check": "integration.allowed(tenant_id, 'customer_app'::text)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((tenant_id = current_tenant_id()) AND tenant_feature_enabled('customer_app'::text) AND (own_customer(customer_id) OR (admin_role() IS NOT NULL)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "customer_network_status",
+      "permissive": "PERMISSIVE",
+      "policyname": "safe_customer_status",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "ALL",
+      "qual": "integration.allowed(tenant_id, 'customer_app'::text)",
+      "roles": [
+        "isp_worker"
+      ],
+      "tablename": "customer_network_status",
+      "permissive": "PERMISSIVE",
+      "policyname": "integration_worker",
+      "schemaname": "public",
+      "with_check": "integration.allowed(tenant_id, 'customer_app'::text)"
+    }
+  ],
+  "helpers": [
+    {
+      "name": "admin_role",
+      "definition": "CREATE OR REPLACE FUNCTION public.admin_role()\n RETURNS text\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select case when m.role='owner' then 'super_admin' else m.role end\n from public.tenant_users m join public.admin_users a on a.id=m.auth_user_id and a.tenant_id=m.tenant_id\n where m.auth_user_id=auth.uid() and m.tenant_id=public.current_tenant_id()\n and m.status='active' and m.role<>'customer' and a.active;\n$function$\n"
+    },
+    {
+      "name": "can_manage",
+      "definition": "CREATE OR REPLACE FUNCTION public.can_manage(entity text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select coalesce(public.admin_role() in ('super_admin','admin') or\n (public.admin_role()='billing' and entity in ('bills','payments')) or\n (public.admin_role()='support' and entity in ('support_tickets','ticket_messages','service_requests','new_connection_requests','staff_notes')) or\n (public.admin_role()='technician' and entity in ('support_tickets','service_requests','maintenance_notices','customer_connections')),false);\n$function$\n"
+    },
+    {
+      "name": "confirm_tenant_context",
+      "definition": "CREATE OR REPLACE FUNCTION public.confirm_tenant_context(identifier text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare t public.tenants;m public.tenant_users;\nbegin\n if auth.uid() is null then raise exception 'Authentication required' using errcode='42501';end if;\n select * into m from public.tenant_users where auth_user_id=auth.uid() and status='active';\n if identifier is null then select * into t from public.tenants where id=m.tenant_id;\n else select * into t from public.tenants where lower(isp_code)=lower(identifier) or slug=lower(identifier) or public_ref::text=lower(identifier) order by (lower(isp_code)=lower(identifier)) desc limit 1;end if;\n if m.tenant_id is null or t.id is null or m.tenant_id<>t.id or t.status='cancelled' then raise exception 'Selected ISP does not match your account' using errcode='42501';end if;\n if m.role<>'customer' and not exists(select 1 from public.admin_users where id=auth.uid() and tenant_id=t.id and active) then raise exception 'Account disabled' using errcode='42501';end if;\n return jsonb_build_object('reference',t.public_ref,'slug',t.slug,'role',m.role,'status',case when (app_private.access(t.id)->>'read_only')::boolean then 'unavailable' else 'available' end);\nend;$function$\n"
+    },
+    {
+      "name": "current_tenant_id",
+      "definition": "CREATE OR REPLACE FUNCTION public.current_tenant_id()\n RETURNS uuid\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select m.tenant_id from public.tenant_users m join public.tenants t on t.id=m.tenant_id\n where m.auth_user_id=auth.uid() and m.status='active' and t.status in ('active','trial');\n$function$\n"
+    },
+    {
+      "name": "lookup_public_tenant",
+      "definition": "CREATE OR REPLACE FUNCTION public.lookup_public_tenant(identifier text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare t public.tenants;a jsonb;b jsonb;\nbegin\n if identifier is null or length(identifier)>100 or identifier !~ '^[a-zA-Z0-9-]{1,100}$' then return null;end if;\n -- Code-first lookup, then slug/reference; no listing, substring or wildcard lookup.\n select * into t from public.tenants where lower(isp_code)=lower(identifier);\n if not found then select * into t from public.tenants where slug=lower(identifier) or public_ref::text=lower(identifier) order by id limit 1;end if;\n if t.id is null or t.status='cancelled' then return null;end if;\n a:=app_private.access(t.id);b:=app_private.effective_branding(t.id);\n if (a->>'read_only')::boolean then return jsonb_build_object('reference',t.public_ref,'status','unavailable','company_name',b->>'company_name','support_email',b->>'support_email','support_phone',b->>'support_phone');end if;\n return jsonb_build_object('reference',t.public_ref,'slug',t.slug,'isp_code',t.isp_code,'status','available','branding',b,'qr_payload','myisp://tenant/'||t.isp_code);\nend;$function$\n"
+    },
+    {
+      "name": "public_platform_branding",
+      "definition": "CREATE OR REPLACE FUNCTION public.public_platform_branding()\n RETURNS jsonb\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$select app_private.effective_branding(null);$function$\n"
+    },
+    {
+      "name": "tenant_context",
+      "definition": "CREATE OR REPLACE FUNCTION public.tenant_context()\n RETURNS jsonb\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select jsonb_build_object(\n   'tenant_id',m.tenant_id,'user_id',m.auth_user_id,'role',m.role,'name',t.name,\n   'staff_id',m.id,\n   'status',case when coalesce(a.active,true) then 'active' else 'inactive' end,\n   'permissions',coalesce(m.permissions,'{}'::text[]))\n from public.tenant_users m\n join public.tenants t on t.id=m.tenant_id\n left join public.admin_users a on a.id=m.auth_user_id and a.tenant_id=m.tenant_id\n where m.auth_user_id=auth.uid() and m.status='active'\n   and m.tenant_id=public.current_tenant_id();\n$function$\n"
+    }
+  ],
+  "privileges": [
+    {
+      "table": "platform_admins",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "platform_audit_logs",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "feature_catalog",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "plan_features",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "tenant_features",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "tenant_branches",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "platform_settings",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "tenant_branding",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "tenant_domains",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "branding_assets",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "support_tickets",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "admin_users",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": false,
+      "auth_select": true,
+      "auth_update": false
+    },
+    {
+      "table": "maintenance_notices",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "offers",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "notifications",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "ticket_messages",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "staff_notes",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "app_settings",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "notification_recipients",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "customer_connections",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "service_requests",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "new_connection_requests",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "plans",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": true,
+      "auth_update": false
+    },
+    {
+      "table": "audit_logs",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "subscriptions",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": true,
+      "auth_update": false
+    },
+    {
+      "table": "tenant_users",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": true,
+      "auth_update": false
+    },
+    {
+      "table": "tenants",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": true,
+      "auth_update": false
+    },
+    {
+      "table": "packages",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "customer_network_status",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": true,
+      "auth_update": false
+    },
+    {
+      "table": "customers",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "isp_registration_notifications",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "platform_sms_provider_secrets",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "isp_registration_applications",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "isp_registration_documents",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "platform_sms_providers",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "table": "tenant_sms_providers",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "tenant_sms_provider_secrets",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "tenant_sms_outbox",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "bills",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": false,
+      "auth_select": true,
+      "auth_update": false
+    },
+    {
+      "table": "payments",
+      "anon_select": true,
+      "auth_delete": true,
+      "auth_insert": false,
+      "auth_select": true,
+      "auth_update": false
+    },
+    {
+      "table": "migration_batches",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "migration_rows",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "migration_mappings",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "migration_templates",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "table": "migration_opening_balances",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    }
+  ],
+  "definitions": [
+    {
+      "name": "access",
+      "schema": "app_private",
+      "definition": "CREATE OR REPLACE FUNCTION app_private.access(target uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare t public.tenants;s public.subscriptions;deadline timestamptz;grace integer;reason text:='active';ro boolean:=false;\nbegin\n select * into t from public.tenants where id=target;\n select * into s from public.subscriptions where tenant_id=target order by created_at desc,id desc limit 1;\n select subscription_grace_days into grace from public.platform_settings;\n if t.id is null then reason:='missing_tenant';ro:=true;\n elsif t.status in ('suspended','cancelled','expired') then reason:=t.status;ro:=true;\n elsif s.id is null then reason:='missing_subscription';ro:=true;\n elsif s.plan_id is distinct from t.plan_id then reason:='plan_mismatch';ro:=true;\n elsif s.status in ('suspended','cancelled') then reason:=s.status;ro:=true;\n else\n  if t.status='trial' or s.status='trial' then\n   deadline:=least(t.trial_ends_at,s.trial_ends_at,s.ends_at,t.subscription_ends_at);reason:='trial';\n   if deadline is null then reason:='invalid_trial';ro:=true;end if;\n  elsif s.billing_cycle<>'lifetime' then deadline:=least(s.ends_at,t.subscription_ends_at);\n   if deadline is null then reason:='missing_expiry';ro:=true;end if;\n  end if;\n  if not ro and (s.status in ('expired','overdue') or (deadline is not null and deadline<=now())) then\n   if deadline is not null and now()<deadline+make_interval(days=>coalesce(grace,0)) then reason:='grace';\n   else reason:=case when s.status='overdue' then 'overdue' else 'expired' end;ro:=true;end if;\n  end if;\n end if;\n return jsonb_build_object('read_only',ro,'reason',reason,'deadline',deadline,'grace_days',grace,'subscription',case when s.id is not null then to_jsonb(s) else null end,\n 'plan', (select name from public.plans where id=t.plan_id));\nend;$function$\n"
+    },
+    {
+      "name": "effective_branding",
+      "schema": "app_private",
+      "definition": "CREATE OR REPLACE FUNCTION app_private.effective_branding(target uuid DEFAULT NULL::uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare s public.platform_settings;b public.tenant_branding;result jsonb;pair record;\nbegin\n select * into s from public.platform_settings;\n result:=jsonb_build_object('app_name',coalesce(nullif(s.default_app_name,''),nullif(s.name,''),'My ISP'),'company_name',coalesce(nullif(s.name,''),'My ISP'),\n 'logo_url',s.logo_url,'dark_logo_url',null,'favicon_url',s.default_favicon_url,'primary_color',s.default_primary_color,\n 'secondary_color',s.default_secondary_color,'accent_color',s.default_accent_color,'support_phone',s.support_phone,\n 'support_email',s.support_email,'whatsapp',null,'website',null,'footer_text','ISP customer services','login_background_url',null);\n if target is not null and coalesce((app_private.feature(target,'white_label')->>'enabled')::boolean,false) then\n select * into b from public.tenant_branding where tenant_id=target;\n if found then for pair in select key,value from jsonb_each(to_jsonb(b)-'tenant_id'-'updated_at') loop\n if pair.value<>'null'::jsonb and pair.value<>'\"\"'::jsonb then result:=jsonb_set(result,array[pair.key],pair.value);end if;\n end loop;end if;end if;\n return result;\nend;$function$\n"
+    },
+    {
+      "name": "require_platform_permission",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.require_platform_permission(permission text)\n RETURNS void\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$begin\n if not public.platform_has_permission(permission) then raise exception 'Platform permission denied' using errcode='42501';end if;\nend;$function$\n"
+    },
+    {
+      "name": "platform_has_permission",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.platform_has_permission(permission text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select exists(select 1 from public.platform_admins where user_id=auth.uid() and active and (role='owner' or permission=any(permissions)));\n$function$\n"
+    },
+    {
+      "name": "update_tenant_staff_permissions",
+      "schema": "public",
+      "definition": "CREATE OR REPLACE FUNCTION public.update_tenant_staff_permissions(p_target uuid, p_permissions text[])\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare tenant uuid; actor jsonb; authority text; v_perms text[];\n        m public.tenant_users; old_perms text[];\nbegin\n if auth.uid() is null or public.current_tenant_id() is null then\n   raise exception 'Authentication required' using errcode='42501';\n end if;\n tenant := public.current_tenant_id();\n actor := app_private.staff_actor();\n if actor is null then\n   return jsonb_build_object('ok',false,'code','permission_denied',\n     'message','Your role cannot manage staff.');\n end if;\n authority := actor->>'authority';\n if authority not in ('owner','admin','manager') then\n   return jsonb_build_object('ok',false,'code','permission_denied',\n     'message','Your role cannot manage staff.');\n end if;\n if p_target is null then\n   return jsonb_build_object('ok',false,'code','validation_failed',\n     'message','Staff member not found.');\n end if;\n if p_target::text = actor->>'membership_id' then\n   return jsonb_build_object('ok',false,'code','self_not_allowed',\n     'message','You cannot change your own permissions.');\n end if;\n select coalesce(array_agg(distinct x) filter (where x is not null and x <> ''),'{}')\n   into v_perms\n from unnest(coalesce(p_permissions,'{}'::text[])) x;\n if not (to_jsonb(v_perms) <@ to_jsonb(app_private.staff_permission_keys())) then\n   return jsonb_build_object('ok',false,'code','validation_failed',\n     'message','Unknown permission in the selection.');\n end if;\n select * into m from public.tenant_users\n where tenant_id=tenant and id=p_target for update;\n if not found or m.role='customer' then\n   return jsonb_build_object('ok',false,'code','not_found',\n     'message','Staff member not found.');\n end if;\n if m.role='owner' then\n   return jsonb_build_object('ok',false,'code','protected',\n     'message','The tenant owner cannot be changed.');\n end if;\n if authority='manager' then\n   if m.role='admin' then\n     return jsonb_build_object('ok',false,'code','permission_denied',\n       'message','You cannot manage administrator accounts.');\n   end if;\n   if not (actor->'permissions') @> to_jsonb(v_perms) then\n     return jsonb_build_object('ok',false,'code','permission_denied',\n       'message','You cannot grant access you do not have yourself.');\n   end if;\n end if;\n old_perms := coalesce(m.permissions,'{}'::text[]);\n if old_perms = v_perms then\n   return jsonb_build_object('ok',true,'code','applied',\n     'message','Permissions unchanged.','staff_id',m.id,\n     'permissions',to_jsonb(v_perms));\n end if;\n update public.tenant_users set permissions=v_perms where id=p_target;\n insert into public.audit_logs(tenant_id,admin_id,action,entity,entity_id,old_value,new_value)\n   values(tenant,auth.uid(),'staff.permissions','tenant_users',p_target,\n          jsonb_build_object('permissions',to_jsonb(old_perms)),\n          jsonb_build_object('permissions',to_jsonb(v_perms)));\n return jsonb_build_object('ok',true,'code','applied',\n   'message','Permissions updated.','staff_id',m.id,\n   'permissions',to_jsonb(v_perms));\nend;$function$\n"
+    }
+  ],
+  "permissionCatalog": [
+    {
+      "nspname": "app_private",
+      "proname": "staff_permission_keys",
+      "definition": "CREATE OR REPLACE FUNCTION app_private.staff_permission_keys()\n RETURNS text[]\n LANGUAGE sql\n IMMUTABLE\n SET search_path TO ''\nAS $function$\n select array[\n   'dashboard.view','customers.view','customers.create','customers.edit',\n   'customers.status','billing.view','payments.view','payments.create',\n   'packages.view','staff.view','staff.manage','support.view',\n   'reports.view','notifications.view','settings.view'\n ]::text[];\n$function$\n"
+    }
+  ]
+}

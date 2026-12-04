@@ -195,6 +195,48 @@ class ReportsHomeScreen extends StatelessWidget {
               const SectionTitle('Date Range'),
               const ReportRangeSelector(),
               const SizedBox(height: 4),
+              if (IspReportAccess.canView(state.userContext) &&
+                  state.userContext!.hasFeature('billing') &&
+                  state.userContext!.hasFeature('payments') &&
+                  state.userContext!.hasFeature('customers'))
+                reportSectionAsync<IspReportsOverview>(
+                  future: state.loadIspReportsOverview(state.reportRange),
+                  onRetry: state.invalidateReportsState,
+                  builder: (overview) => Column(
+                    children: kpiSection([
+                      for (final (key, label) in const [
+                        ('collection_total', 'Lifetime collected'),
+                        ('collection_today', 'Collected today'),
+                        ('collection_month', 'Collected this month'),
+                        ('total_due', 'Total due'),
+                        ('overdue_amount', 'Overdue'),
+                      ])
+                        ReportKpi(
+                          label,
+                          money(overview.values[key]!),
+                          Icons.payments_outlined,
+                        ),
+                      for (final (key, label) in const [
+                        ('paid_customers', 'Paid customers'),
+                        ('unpaid_customers', 'Unpaid customers'),
+                        ('active_customers', 'Active customers'),
+                        ('expired_customers', 'Expired customers'),
+                      ])
+                        ReportKpi(
+                          label,
+                          '${overview.values[key]!.toInt()}',
+                          Icons.people_outline,
+                        ),
+                      ReportKpi(
+                        'Collection success (range)',
+                        overview.successRate == null
+                            ? 'No attempts'
+                            : '${overview.successRate}%',
+                        Icons.percent,
+                      ),
+                    ]),
+                  ),
+                ),
               const SectionTitle('Reports'),
               if (kinds.isEmpty)
                 const ServiceState(

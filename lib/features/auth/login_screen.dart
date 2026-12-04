@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/components.dart';
 import '../../core/services/app_state.dart';
 import '../self_service/request_screens.dart';
+import 'mobile_login_screen.dart';
 import '../../core/widgets/async_panel.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -34,7 +35,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => !AppScope.of(context).demoMode
+      ? const MobileLoginScreen()
+      : _demoBuild(context);
+
+  Widget _demoBuild(BuildContext context) => Scaffold(
     body: SafeArea(
       child: SingleChildScrollView(
         child: Column(

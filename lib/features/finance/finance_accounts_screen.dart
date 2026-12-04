@@ -1,3 +1,5 @@
+import '../../core/models/money_input.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/models/isp_finance.dart';
@@ -491,6 +493,8 @@ class _FinanceAccountFormScreenState extends State<FinanceAccountFormScreen> {
           ? (num.tryParse(_openingController.text.trim()) ?? 0)
           : 0,
       overdraftLimit: num.tryParse(_overdraftController.text.trim()) ?? 0,
+      openingText: _openingController.text,
+      overdraftText: _overdraftController.text,
       active: _active,
     ).sanitized();
     final validation = draft.validate();
@@ -661,8 +665,8 @@ class _FinanceAccountFormScreenState extends State<FinanceAccountFormScreen> {
                   validator: (raw) {
                     final value = (raw ?? '').trim();
                     if (value.isEmpty) return null;
-                    final parsed = num.tryParse(value);
-                    if (parsed == null || parsed.abs() > 999999999999.99) {
+                    final parsed = MoneyInput.cents(value, signed: true);
+                    if (parsed == null || parsed.abs() > MoneyInput.maxCents) {
                       return 'Enter a valid opening balance.';
                     }
                     return null;
@@ -686,10 +690,10 @@ class _FinanceAccountFormScreenState extends State<FinanceAccountFormScreen> {
                 validator: (raw) {
                   final value = (raw ?? '').trim();
                   if (value.isEmpty) return null;
-                  final parsed = num.tryParse(value);
+                  final parsed = MoneyInput.cents(value);
                   if (parsed == null ||
                       parsed < 0 ||
-                      parsed > 999999999999.99) {
+                      parsed > MoneyInput.maxCents) {
                     return 'The overdraft limit must be zero or a positive amount.';
                   }
                   return null;

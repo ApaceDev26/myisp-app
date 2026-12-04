@@ -6,14 +6,24 @@ import '../features/billing/isp_billing_screen.dart';
 import '../features/customers/customers_screen.dart';
 import '../features/due/isp_due_screen.dart';
 import '../features/dashboard/isp_dashboard_screen.dart';
+import '../features/dashboard/platform_dashboard_screen.dart';
 import '../features/expenses/expenses_screen.dart';
 import '../features/finance/finance_workspace_screen.dart';
+import '../features/account/workspace_profile_screen.dart';
+import '../features/notifications/tenant_notifications_screen.dart';
+import '../features/settings/tenant_settings_screen.dart';
+import '../features/plans/platform_plans_screen.dart';
+import '../features/plans/platform_subscriptions_screen.dart';
+import '../features/packages/isp_packages_screen.dart';
 import '../features/payments/isp_payments_screen.dart';
 import '../features/payments/record_payment_selector_screen.dart';
 import '../features/reports/platform_reports_screen.dart';
 import '../features/reports/reports_home_screen.dart';
 import '../features/staff/staff_list_screen.dart';
-import 'placeholder_screen.dart';
+import '../features/staff/platform_staff_screen.dart';
+import '../features/settings/platform_settings_screen.dart';
+import '../features/support/isp_support_screen.dart';
+import '../features/tenants/platform_tenants_screen.dart';
 import 'route_guard.dart';
 
 /// Workspace a shell belongs to: platform level (Super Admin) or ISP/tenant
@@ -103,9 +113,6 @@ class AppNavigationItem {
 
 /// The single registry of navigation entries per role.
 abstract final class RoleNavigationConfig {
-  static WidgetBuilder _module(String title) =>
-      (context) => ModulePlaceholderScreen(title: title);
-
   /// All navigation entries of the app in display order. Ordered so each
   /// workspace's primary items appear first for its bottom navigation.
   static final List<AppNavigationItem> all = [
@@ -120,37 +127,49 @@ abstract final class RoleNavigationConfig {
       requiredPermission: 'dashboard.view',
       requiresTenant: false,
       primary: true,
-      screenBuilder: _module('Dashboard'),
+      screenBuilder: (_) => const PlatformDashboardScreen(),
     ),
     AppNavigationItem(
       id: 'platform.tenants',
       label: 'ISPs / Tenants',
       icon: Icons.apartment_outlined,
       allowedRoles: const {AppRole.superAdmin, AppRole.superAdminEmployee},
-      requiredPermission: 'tenants.view',
+      // The platform RPC contract uses the exact grant `tenants` (the `.view`
+      // suffix belongs to tenant-workspace permissions and is not accepted by
+      // require_platform_permission).
+      requiredPermission: 'tenants',
       requiresTenant: false,
       primary: true,
-      screenBuilder: _module('ISPs / Tenants'),
+      screenBuilder: (_) => const PlatformTenantsScreen(),
     ),
     AppNavigationItem(
       id: 'platform.plans',
-      label: 'Plans / Subscriptions',
+      label: 'Plans',
       icon: Icons.workspace_premium_outlined,
       allowedRoles: const {AppRole.superAdmin, AppRole.superAdminEmployee},
-      requiredPermission: 'plans.view',
+      requiredPermission: 'plans',
       requiresTenant: false,
       primary: true,
-      screenBuilder: _module('Plans / Subscriptions'),
+      screenBuilder: (_) => const PlatformPlansScreen(),
+    ),
+    AppNavigationItem(
+      id: 'platform.subscriptions',
+      label: 'Subscriptions',
+      icon: Icons.receipt_long_outlined,
+      allowedRoles: const {AppRole.superAdmin, AppRole.superAdminEmployee},
+      requiredPermission: 'subscriptions',
+      requiresTenant: false,
+      section: 'Operations',
+      screenBuilder: (_) => const PlatformSubscriptionsScreen(),
     ),
     AppNavigationItem(
       id: 'platform.staff',
-      label: 'Super Admin Staff',
+      label: 'Platform Staff',
       icon: Icons.groups_outlined,
-      allowedRoles: const {AppRole.superAdmin, AppRole.superAdminEmployee},
-      requiredPermission: 'staff.view',
+      allowedRoles: const {AppRole.superAdmin},
       requiresTenant: false,
       section: 'Team',
-      screenBuilder: _module('Super Admin Staff'),
+      screenBuilder: (_) => const PlatformStaffScreen(),
     ),
     AppNavigationItem(
       id: 'platform.reports',
@@ -172,10 +191,11 @@ abstract final class RoleNavigationConfig {
       label: 'System Settings',
       icon: Icons.settings_outlined,
       allowedRoles: const {AppRole.superAdmin, AppRole.superAdminEmployee},
-      requiredPermission: 'settings.view',
+      // Platform settings uses `require_platform_permission('settings')`.
+      requiredPermission: 'settings',
       requiresTenant: false,
       section: 'Account',
-      screenBuilder: _module('System Settings'),
+      screenBuilder: (_) => const PlatformSettingsScreen(),
     ),
     AppNavigationItem(
       id: 'platform.profile',
@@ -184,7 +204,7 @@ abstract final class RoleNavigationConfig {
       allowedRoles: const {AppRole.superAdmin, AppRole.superAdminEmployee},
       requiresTenant: false,
       section: 'Account',
-      screenBuilder: _module('Profile / Account'),
+      screenBuilder: (_) => const WorkspaceProfileScreen(platform: true),
     ),
     // ---------------------------------------------------------------------
     // ISP workspace (tenant scoped: admin + staff, always tenant bound).
@@ -219,7 +239,9 @@ abstract final class RoleNavigationConfig {
       allowedRoles: const {AppRole.ispAdmin, AppRole.ispEmployee},
       requiredPermission: 'packages.view',
       requiredFeature: 'packages',
-      screenBuilder: _module('Packages'),
+      // Read-only tenant package catalog with the same permission and feature
+      // gate as this navigation entry.
+      screenBuilder: (_) => const IspPackagesScreen(),
     ),
     AppNavigationItem(
       id: 'tenant.billing',
@@ -309,7 +331,7 @@ abstract final class RoleNavigationConfig {
       requiredPermission: 'support.view',
       requiredFeature: 'support_tickets',
       section: 'Operations',
-      screenBuilder: _module('Support'),
+      screenBuilder: (_) => const IspSupportScreen(),
     ),
     AppNavigationItem(
       id: 'tenant.finance',
@@ -348,7 +370,7 @@ abstract final class RoleNavigationConfig {
       requiredPermission: 'notifications.view',
       requiredFeature: 'notifications',
       section: 'Account',
-      screenBuilder: _module('Notifications'),
+      screenBuilder: (_) => const TenantNotificationsScreen(),
     ),
     AppNavigationItem(
       id: 'tenant.settings',
@@ -357,7 +379,7 @@ abstract final class RoleNavigationConfig {
       allowedRoles: const {AppRole.ispAdmin, AppRole.ispEmployee},
       requiredPermission: 'settings.view',
       section: 'Account',
-      screenBuilder: _module('Settings'),
+      screenBuilder: (_) => const TenantSettingsScreen(),
     ),
     AppNavigationItem(
       id: 'tenant.profile',
@@ -366,7 +388,7 @@ abstract final class RoleNavigationConfig {
       allowedRoles: const {AppRole.ispAdmin, AppRole.ispEmployee},
       requiresTenant: false,
       section: 'Account',
-      screenBuilder: _module('Profile'),
+      screenBuilder: (_) => const WorkspaceProfileScreen(),
     ),
   ];
 

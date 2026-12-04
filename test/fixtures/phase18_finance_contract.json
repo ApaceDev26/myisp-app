@@ -1,0 +1,157 @@
+﻿[
+    {
+        "rpc":  "tenant_finance_accounts",
+        "signature":  "p_include_archived boolean default false",
+        "parameters":  [
+                           "p_include_archived"
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_finance_account_save",
+        "signature":  "p_id uuid default null, p_name text default null, p_kind text default null, p_opening_cents bigint default null, p_overdraft_cents bigint default null, p_active boolean default true",
+        "parameters":  [
+                           "p_id",
+                           "p_name",
+                           "p_kind",
+                           "p_opening_cents",
+                           "p_overdraft_cents",
+                           "p_active"
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_finance_settings",
+        "signature":  "p_approval_required boolean",
+        "parameters":  [
+                           "p_approval_required"
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_income_categories",
+        "signature":  "p_include_archived boolean default false",
+        "parameters":  [
+                           "p_include_archived"
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_income_category_save",
+        "signature":  "p_id uuid default null, p_name text default null, p_description text default null, p_active boolean default true",
+        "parameters":  [
+                           "p_id",
+                           "p_name",
+                           "p_description",
+                           "p_active"
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_income_list",
+        "signature":  "p_from timestamp with time zone default null, p_to timestamp with time zone default null, p_category_id uuid default null, p_method text default null, p_account_id uuid default null, p_status text default \u0027all\u0027, p_search text default null, p_limit integer default 20, p_offset integer default 0",
+        "parameters":  [
+                           "p_from",
+                           "p_to",
+                           "p_category_id",
+                           "p_method",
+                           "p_account_id",
+                           "p_status",
+                           "p_search",
+                           "p_limit",
+                           "p_offset"
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_income_save",
+        "signature":  "p_id uuid default null, p_category_id uuid default null, p_amount_cents bigint default null, p_method text default null, p_account_id uuid default null, p_received_at timestamp with time zone default null, p_description text default null, p_reference text default null, p_note text default null",
+        "parameters":  [
+                           "p_id",
+                           "p_category_id",
+                           "p_amount_cents",
+                           "p_method",
+                           "p_account_id",
+                           "p_received_at",
+                           "p_description",
+                           "p_reference",
+                           "p_note"
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_income_void",
+        "signature":  "p_id uuid",
+        "parameters":  [
+                           "p_id"
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_expense_approve",
+        "signature":  "p_id uuid, p_decision text default \u0027approve\u0027, p_note text default null",
+        "parameters":  [
+                           "p_id",
+                           "p_decision",
+                           "p_note"
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_pnl_report",
+        "signature":  "p_from timestamp with time zone, p_to timestamp with time zone, p_offset_minutes integer default 0",
+        "parameters":  [
+                           "p_from",
+                           "p_to",
+                           "p_offset_minutes"
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_finance_context",
+        "signature":  "",
+        "parameters":  [
+
+                       ],
+        "migration":  "202610090002_tenant_finance.sql",
+        "sha256":  "145e7b9f537d3e55908b17434816dce1cd5c9a2ac92f9df3b2e63aa5f2fc6451"
+    },
+    {
+        "rpc":  "tenant_reports_overview",
+        "signature":  "p_from timestamp with time zone, p_to timestamp with time zone, p_as_of date, p_offset_minutes integer default 0",
+        "parameters":  [
+                           "p_from",
+                           "p_to",
+                           "p_as_of",
+                           "p_offset_minutes"
+                       ],
+        "migration":  "202610090003_tenant_reports_overview.sql",
+        "sha256":  "90877ea8b1210f54b336d595035ddfc93594c7265b4805409f5a31eff9f0f497"
+    },
+    {
+        "rpc":  "tenant_collection_report_page",
+        "signature":  "p_from timestamp with time zone, p_to timestamp with time zone, p_offset_minutes integer default 0, p_limit integer default 50, p_offset integer default 0, p_search text default null, p_sort text default \u0027created_at\u0027, p_dir text default \u0027desc\u0027",
+        "parameters":  [
+                           "p_from",
+                           "p_to",
+                           "p_offset_minutes",
+                           "p_limit",
+                           "p_offset",
+                           "p_search",
+                           "p_sort",
+                           "p_dir"
+                       ],
+        "migration":  "202610090003_tenant_reports_overview.sql",
+        "sha256":  "90877ea8b1210f54b336d595035ddfc93594c7265b4805409f5a31eff9f0f497"
+    }
+]

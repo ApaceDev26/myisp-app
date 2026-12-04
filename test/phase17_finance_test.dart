@@ -544,7 +544,9 @@ void main() {
       expect(draft(amount: 0.001).amountCents, isNull);
       // The exact backend ceiling: 999999999999.99 → 99999999999999
       // cents is representable, one taka more is not.
-      expect(draft(amount: 999999999999.99).amountCents, 99999999999999);
+      expect(draft(amount: 9999999999.99).amountCents, 999999999999);
+      expect(draft(amount: 10000000000).amountCents, isNull);
+      expect(draft(amount: 999999999999.99).amountCents, isNull);
       expect(draft(amount: 1000000000000).amountCents, isNull);
     });
 

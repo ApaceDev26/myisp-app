@@ -5,7 +5,9 @@ import '../../core/models/isp_customer_mutations.dart';
 import '../../core/models/isp_customers.dart';
 import '../../core/models/models.dart';
 import '../../core/models/tenant.dart';
+import '../../core/models/user_context.dart';
 import '../../core/services/app_state.dart';
+import '../../core/services/external_links.dart';
 import '../../core/services/portal_service.dart';
 import '../../core/widgets/async_panel.dart';
 import '../../core/widgets/components.dart';
@@ -42,6 +44,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   bool _statusBusy = false;
   int _revision = 0;
   int _customerRevision = 0;
+  String? _accessFingerprint;
   late Future<IspCustomerDetail> _future;
 
   @override
@@ -50,8 +53,20 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     final state = AppScope.of(context);
     final revision = state.financialRevision;
     final customerRevision = state.customerRevision;
+    final accessFingerprint = _fingerprint(state.userContext);
     if (!_started) {
       _started = true;
+      _accessFingerprint = accessFingerprint;
+      _revision = revision;
+      _customerRevision = customerRevision;
+      _canEdit = CustomerMutationAccess.canEdit(state.userContext);
+      _canStatus = CustomerMutationAccess.canChangeStatus(state.userContext);
+      _future = _load();
+    } else if (accessFingerprint != _accessFingerprint) {
+      // A changed user, tenant, role, permission or feature context must
+      // replace the in-flight detail Future so prior financial data cannot
+      // remain visible in a retained navigation shell.
+      _accessFingerprint = accessFingerprint;
       _revision = revision;
       _customerRevision = customerRevision;
       _canEdit = CustomerMutationAccess.canEdit(state.userContext);
@@ -65,6 +80,26 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       _customerRevision = customerRevision;
       _future = _load();
     }
+  }
+
+  String _fingerprint(UserContext? value) {
+    if (value == null) return 'unresolved';
+    final permissions = value.permissions.toList()..sort();
+    final features =
+        value.features.entries
+            .map((entry) => '${entry.key}:${entry.value}')
+            .toList()
+          ..sort();
+    return [
+      value.userId ?? '',
+      value.tenantId ?? '',
+      value.tenantReference ?? '',
+      value.role.value,
+      value.planId ?? '',
+      value.accountStatus ?? '',
+      permissions.join(','),
+      features.join(','),
+    ].join('|');
   }
 
   Future<IspCustomerDetail> _load() {
@@ -90,6 +125,53 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   /// service status only — billing and payment history are never altered),
   /// then surface the typed result. The AppState invalidation re-reads this
   /// detail automatically; [_reload] pulls the canonical row immediately.
+  /// Device handoff only: My ISP never stores SIP credentials or places a
+  /// call itself. The registered dialer / SIP application owns the call and
+  /// its permissions, and cancellation stays a no-op.
+  Future<void> _callCustomer(IspCustomerDetail detail) async {
+    final phone = detail.phone?.trim() ?? '';
+    if (phone.isEmpty) return;
+    final scheme = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.phone_outlined),
+              title: const Text('Cellular Call'),
+              subtitle: const Text('Open the device phone dialer'),
+              onTap: () => Navigator.of(sheetContext).pop('tel'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.phone_in_talk_outlined),
+              title: const Text('SIP Call'),
+              subtitle: const Text(
+                'Open the registered SIP app — no SIP password is stored',
+              ),
+              onTap: () => Navigator.of(sheetContext).pop('sip'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (scheme == null || !mounted) return;
+    try {
+      await openExternal(Uri(scheme: scheme, path: phone));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No compatible calling app is installed on this device.',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _changeStatus(IspCustomerDetail detail) async {
     if (_statusBusy) return;
     final current = IspCustomerStatus.normalize(detail.status);
@@ -238,6 +320,13 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
 
   Widget _buildBody(BuildContext context, IspCustomerDetail detail) {
     final style = customerStatusStyle(detail.status);
+    final canViewBilling = _canOpenBilling(context);
+    final canViewPayments = _canOpenPayments(context);
+    final trafficContext = AppScope.of(context).userContext;
+    final canViewTraffic =
+        trafficContext != null &&
+        (trafficContext.role == AppRole.ispAdmin ||
+            trafficContext.can('network.bandwidth.view'));
     return PageBody(
       children: [
         // --------------------------- 0. Mutation actions (UI gates only)
@@ -305,75 +394,138 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               if (detail.email != null) _kv('Email', detail.email!),
               if (detail.address != null) _kv('Address', detail.address!),
               if (detail.area != null) _kv('Area', detail.area!),
+              if (detail.phone != null && detail.phone!.trim().isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => _callCustomer(detail),
+                    icon: const Icon(Icons.call_outlined, size: 18),
+                    label: const Text('Call customer'),
+                  ),
+                ),
             ],
           ),
         ),
         // ------------------------------------------- B. Connection
-        if (detail.package != null ||
-            detail.joinedAt != null ||
-            detail.expiry != null ||
-            detail.connectionDate != null) ...[
-          _sectionTitle(context, 'Connection'),
-          InfoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _kv('Service status', style.$1, valueColor: style.$2),
-                if (detail.package != null) ...[
-                  _kv('Package', detail.package!.name),
-                  _kv(
-                    'Speed',
-                    '↓ ${detail.package!.download} Mbps • ↑ '
-                        '${detail.package!.upload} Mbps',
-                  ),
-                ],
-                if (detail.joinedAt != null)
-                  _kv('Connected on', dateLabel(detail.joinedAt!)),
-                if (detail.connectionDate != null)
-                  _kv('Connection date', dateLabel(detail.connectionDate!)),
-                if (detail.expiry != null)
-                  _kv('Service expiry', dateLabel(detail.expiry!)),
+        _sectionTitle(context, 'Connection'),
+        InfoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _kv('Service status', style.$1, valueColor: style.$2),
+              if (detail.package != null) ...[
+                _kv('Package', detail.package!.name),
+                _kv(
+                  'Speed',
+                  '↓ ${detail.package!.download} Mbps • ↑ '
+                      '${detail.package!.upload} Mbps',
+                ),
               ],
-            ),
+              if (detail.joinedAt != null)
+                _kv('Connected on', dateLabel(detail.joinedAt!)),
+              if (detail.connectionDate != null)
+                _kv('Connection date', dateLabel(detail.connectionDate!)),
+              if (detail.expiry != null)
+                _kv('Service expiry', dateLabel(detail.expiry!)),
+            ],
           ),
+        ),
+        if (canViewTraffic) ...[
+          _sectionTitle(context, 'Traffic usage & sessions'),
+          _CustomerTrafficHistoryCard(customerId: detail.id),
         ],
         // ------------------------------------------ C. Billing summary
-        if (_hasBilling(detail)) ...[
+        if (canViewBilling) ...[
           _sectionTitle(context, 'Billing Summary'),
           InfoCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _kv(
+                  AppStrings.text(context, 'Outstanding due'),
+                  detail.outstandingDue == null
+                      ? AppStrings.text(context, 'Unavailable')
+                      : money(detail.outstandingDue!),
+                  valueColor: detail.outstandingDue == null
+                      ? AppColors.muted
+                      : detail.outstandingDue! > 0
+                      ? AppColors.red
+                      : AppColors.green,
+                ),
+                if (detail.billingUnavailable)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2, bottom: 6),
+                    child: Text(
+                      AppStrings.text(
+                        context,
+                        'Billing balance could not be loaded. Retry customer details.',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
                 if (detail.package != null)
-                  _kv('Monthly charge', money(detail.package!.price)),
-                if (detail.monthlyFee != null)
-                  _kv('Monthly fee', money(detail.monthlyFee!)),
-                if (detail.billingDay != null)
-                  _kv('Billing day', '${detail.billingDay}'),
-                if (detail.outstandingDue != null)
                   _kv(
-                    'Current due',
-                    money(detail.outstandingDue!),
-                    valueColor: detail.outstandingDue! > 0
-                        ? AppColors.red
-                        : AppColors.green,
+                    AppStrings.text(context, 'Monthly charge'),
+                    money(detail.package!.price),
+                  ),
+                if (detail.monthlyFee != null)
+                  _kv(
+                    AppStrings.text(context, 'Monthly fee'),
+                    money(detail.monthlyFee!),
+                  ),
+                if (detail.billingDay != null)
+                  _kv(
+                    AppStrings.text(context, 'Billing day'),
+                    '${detail.billingDay}',
+                  ),
+                if (detail.billingDay != null)
+                  _kv(
+                    AppStrings.text(context, 'Bill generated'),
+                    AppStrings.text(context, '7 days early; due on billing day'),
                   ),
                 if (detail.latestBill != null) ...[
                   _kv(
-                    'Last bill',
-                    '${money(detail.latestBill!.amount)} • '
-                        '${dateLabel(detail.latestBill!.date)}',
+                    AppStrings.text(context, 'Latest billing period'),
+                    dateLabel(detail.latestBill!.date),
                   ),
-                  if (detail.latestBill!.status != null)
-                    _kv('Last bill status', detail.latestBill!.status!),
-                  if (detail.latestBill!.due != null)
-                    _kv('Bill due date', dateLabel(detail.latestBill!.due!)),
-                ],
-                if (detail.recentPayments.isNotEmpty)
                   _kv(
-                    'Last payment',
+                    AppStrings.text(context, 'Latest invoice status'),
+                    detail.latestBill!.status ?? 'Other',
+                  ),
+                  _kv(
+                    AppStrings.text(context, 'Latest invoice amount'),
+                    money(detail.latestBill!.amount),
+                  ),
+                  if (detail.latestBill!.paidAmount != null)
+                    _kv(
+                      AppStrings.text(context, 'Paid toward latest invoice'),
+                      money(detail.latestBill!.paidAmount!),
+                    ),
+                  if (detail.latestBill!.due != null)
+                    _kv(
+                      AppStrings.text(context, 'Invoice due date'),
+                      dateLabel(detail.latestBill!.due!),
+                    ),
+                ] else if (!detail.billingUnavailable) ...[
+                  _kv(
+                    AppStrings.text(context, 'Latest billing period'),
+                    AppStrings.text(context, 'No invoice recorded'),
+                  ),
+                  _kv(
+                    AppStrings.text(context, 'Latest invoice status'),
+                    AppStrings.text(context, 'No invoice recorded'),
+                  ),
+                ],
+                if (canViewPayments && detail.recentPayments.isNotEmpty)
+                  _kv(
+                    AppStrings.text(context, 'Last payment summary'),
                     '${money(detail.recentPayments.first.amount)} • '
-                        '${dateLabel(detail.recentPayments.first.date)}',
+                    '${detail.recentPayments.first.status} • '
+                    '${detail.recentPayments.first.method} • '
+                    '${dateLabel(detail.recentPayments.first.date)}',
                   ),
                 // Customer → billing link: opens the shared billing module
                 // pre-scoped to this customer, but only when the central
@@ -396,7 +548,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 // Customer → payments link: opens the shared payments
                 // module pre-scoped to this customer, gated by the same
                 // central route guard as its route.
-                if (_canOpenPayments(context))
+                if (canViewPayments)
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
@@ -416,7 +568,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           ),
         ],
         // ---------------------------------------- D. Recent activity
-        if (detail.recentPayments.isNotEmpty) ...[
+        if (canViewPayments && detail.recentPayments.isNotEmpty) ...[
           _sectionTitle(context, 'Recent Payments'),
           InfoCard(
             padding: 12,
@@ -443,14 +595,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       ],
     );
   }
-
-  bool _hasBilling(IspCustomerDetail detail) =>
-      detail.package != null ||
-      detail.monthlyFee != null ||
-      detail.billingDay != null ||
-      detail.outstandingDue != null ||
-      detail.latestBill != null ||
-      detail.recentPayments.isNotEmpty;
 
   /// Delegates to the centralized [RouteGuard] — never a screen-level role
   /// check — so the link appears exactly when the billing route would be
@@ -532,4 +676,123 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       ),
     );
   }
+}
+
+class _CustomerTrafficHistoryCard extends StatefulWidget {
+  const _CustomerTrafficHistoryCard({required this.customerId});
+  final String customerId;
+
+  @override
+  State<_CustomerTrafficHistoryCard> createState() =>
+      _CustomerTrafficHistoryCardState();
+}
+
+class _CustomerTrafficHistoryCardState
+    extends State<_CustomerTrafficHistoryCard> {
+  Future<Map<String, dynamic>>? _future;
+  String? _month;
+  String? _cursor;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _future ??= _load();
+  }
+
+  Future<Map<String, dynamic>> _load({String? cursor}) => AppScope.of(context)
+      .service
+      .loadCustomerTrafficHistory(
+        widget.customerId,
+        cursor: cursor,
+        month: _month,
+      );
+
+  String _text(Object? value) => value == null ? '—' : value.toString();
+
+  @override
+  Widget build(BuildContext context) => InfoCard(
+    padding: 12,
+    child: FutureBuilder<Map<String, dynamic>>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const LinearProgressIndicator();
+        }
+        if (snapshot.hasError || snapshot.data == null) {
+          return Text(
+            snapshot.error?.toString() ?? 'Traffic history unavailable.',
+          );
+        }
+        final data = snapshot.data!;
+        final daily = (data['daily'] as List? ?? const []).cast<Map>();
+        final monthly = (data['monthly'] as List? ?? const []).cast<Map>();
+        final sessions = (data['sessions'] as List? ?? const []).cast<Map>();
+        final months = monthly
+            .map((row) => _text(row['month']))
+            .toSet()
+            .toList();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DropdownButton<String?>(
+              value: _month,
+              hint: const Text('Last three months'),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Last three months'),
+                ),
+                for (final month in months)
+                  DropdownMenuItem<String?>(value: month, child: Text(month)),
+              ],
+              onChanged: (value) => setState(() {
+                _month = value;
+                _cursor = null;
+                _future = _load();
+              }),
+            ),
+            if (daily.isEmpty)
+              const Text('No collected daily usage.')
+            else
+              for (final row in daily.take(7))
+                Text(
+                  '${_text(row['day'])} · ↓ ${_text(row['download_gb'])} GB · ↑ ${_text(row['upload_gb'])} GB · ${_text(row['total_gb'])} GB total',
+                ),
+            const Divider(),
+            if (sessions.isEmpty)
+              const Text('No observed sessions.')
+            else
+              for (final row in sessions)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '${_text(row['username'])} · ${row['active'] == true ? 'active at last snapshot' : 'ended'}',
+                  ),
+                  subtitle: Text(
+                    '${_text(row['ip_address'])} · ${_text(row['start_time_source'])} · ${_text(row['started_at'])} → ${_text(row['ended_at'] ?? row['last_seen_at'])}',
+                  ),
+                  trailing: Text(
+                    '↓ ${_text(row['download_bytes'])}\n↑ ${_text(row['upload_bytes'])} bytes',
+                    textAlign: TextAlign.right,
+                  ),
+                ),
+            if (data['hasMore'] == true && data['nextCursor'] is String)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => setState(() {
+                    _cursor = data['nextCursor'] as String;
+                    _future = _load(cursor: _cursor);
+                  }),
+                  child: const Text('Next sessions'),
+                ),
+              ),
+            const Text(
+              'Session start times are uptime estimates. End times are first-missing-snapshot observations; exact disconnect times and reasons require RADIUS accounting.',
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

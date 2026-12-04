@@ -1,0 +1,10 @@
+{
+  "environment": "staging",
+  "approved": false,
+  "approvalReference": "",
+  "projectUrl": "https://REPLACE_WITH_APPROVED_STAGING_REF.supabase.co",
+  "allowedHosts": [],
+  "additionalDeniedHosts": [],
+  "expectedUserIdEnvironment": "MYISP_STAGING_EXPECTED_USER_ID",
+  "note": "Example only. Host allowlisting requires owner-confirmed non-production identity. No keys or tokens belong in this file."
+}

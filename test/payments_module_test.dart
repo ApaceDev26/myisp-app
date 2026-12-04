@@ -1058,6 +1058,7 @@ void main() {
     await tester.pump();
     expect(find.text('View payments'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('View payments'));
     await tester.tap(find.text('View payments'));
     await tester.pumpAndSettle();
     expect(find.byType(IspPaymentsScreen), findsOneWidget);

@@ -4,6 +4,7 @@ import '../../core/services/app_state.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/async_panel.dart';
 import '../../core/localization/app_strings.dart';
+import '../account/change_phone_screen.dart';
 import 'portal_screens.dart';
 
 class ProfileMenu extends StatelessWidget {
@@ -78,11 +79,15 @@ class LiveProfile extends StatelessWidget {
         ),
       ),
       const ProfileMenu(),
-      if (AppScope.of(context).tenantSession != null)
-        TextButton(
-          onPressed: AppScope.of(context).changeIsp,
-          child: const Text('Change ISP'),
+      InfoCard(
+        child: ListTile(
+          leading: const Icon(Icons.phone_android_outlined),
+          title: const Text('Change mobile number'),
+          subtitle: const Text('A code is sent to your new number'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => openPage(context, const ChangePhoneScreen()),
         ),
+      ),
       PrimaryButton(
         'Log out',
         onPressed: () async {

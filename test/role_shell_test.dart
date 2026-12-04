@@ -14,6 +14,8 @@ import 'package:apace_isp/features/invoices/invoices_screen.dart';
 import 'package:apace_isp/navigation/admin_shell.dart';
 import 'package:apace_isp/navigation/app_shell.dart';
 import 'package:apace_isp/navigation/landing.dart';
+import 'package:apace_isp/features/account/workspace_profile_screen.dart';
+import 'package:apace_isp/features/notifications/tenant_notifications_screen.dart';
 import 'package:apace_isp/navigation/placeholder_screen.dart';
 
 import 'isp_dashboard_test.dart' as dash;
@@ -114,12 +116,8 @@ void main() {
     expect(find.byType(ModulePlaceholderScreen), findsNothing);
     await tester.tap(find.byTooltip('Notifications'));
     await tester.pumpAndSettle();
-    final screen = find.byType(ModulePlaceholderScreen);
-    expect(screen, findsOneWidget);
-    expect(
-      find.descendant(of: screen, matching: find.text('Notifications')),
-      findsOneWidget,
-    );
+    expect(find.byType(TenantNotificationsScreen), findsOneWidget);
+    expect(find.text('Notifications'), findsWidgets);
     expect(find.text('No new notifications.'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
@@ -142,12 +140,8 @@ void main() {
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       4,
     );
-    final screen = find.byType(ModulePlaceholderScreen);
-    expect(screen, findsOneWidget);
-    expect(
-      find.descendant(of: screen, matching: find.text('Profile / Account')),
-      findsOneWidget,
-    );
+    expect(find.byType(WorkspaceProfileScreen), findsOneWidget);
+    expect(find.text('Profile / Account'), findsWidgets);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     state.dispose();

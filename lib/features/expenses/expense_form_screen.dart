@@ -1,6 +1,9 @@
+import '../../core/models/money_input.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/models/isp_expenses.dart';
+import '../../core/models/isp_finance.dart';
 import '../../core/services/app_state.dart';
 import '../../core/services/portal_service.dart';
 import '../../core/widgets/components.dart';
@@ -32,6 +35,12 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   final _descriptionController = TextEditingController();
   final _noteController = TextEditingController();
   String? _categoryId;
+  String? _accountId;
+  List<IspFinanceAccount> _accounts = const [];
+  IspFinanceContext? _finance;
+  bool _financeLoading = true;
+  String? _financeError;
+  bool _postedRefusal = false;
   String _method = 'cash';
   late DateTime _spentAt;
   List<IspExpenseCategory> _categories = const [];
@@ -42,7 +51,25 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   _Action _lastAction = _Action.save;
 
   bool get _isCreate => widget.expense == null;
-  bool get _frozen => widget.expense?.isVoid ?? false;
+  bool get _frozen =>
+      (widget.expense?.isVoid ?? false) ||
+      (widget.expense?.isPosted ?? false) ||
+      _postedRefusal;
+  bool get _canSave =>
+      !_frozen &&
+      !_financeLoading &&
+      _finance != null &&
+      !_finance!.readOnly &&
+      (_isCreate
+          ? ExpenseAccess.canCreate(AppScope.of(context).userContext)
+          : ExpenseAccess.canEdit(AppScope.of(context).userContext));
+  bool get _canVoid =>
+      widget.expense != null &&
+      !widget.expense!.isVoid &&
+      !_financeLoading &&
+      _finance != null &&
+      !_finance!.readOnly &&
+      ExpenseAccess.canEdit(AppScope.of(context).userContext);
 
   /// The picker entries, ALWAYS including the row's own category when the
   /// backend hasn't returned it (a slow or failed category load must never
@@ -74,6 +101,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       _descriptionController.text = expense.description;
       _noteController.text = expense.note ?? '';
       _categoryId = expense.categoryId;
+      _accountId = expense.accountId;
       _method = IspExpenseMethods.isKnown(expense.method)
           ? expense.method
           : 'cash';
@@ -89,6 +117,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     if (_contextRead) return;
     _contextRead = true;
     _loadCategories(AppScope.of(context));
+    _loadFinance(AppScope.of(context));
   }
 
   @override
@@ -100,6 +129,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   }
 
   Future<void> _loadCategories(AppState state) async {
+    if (!ExpenseAccess.canView(state.userContext)) return;
     try {
       final categories = await state.loadIspExpenseCategories();
       if (!mounted) return;
@@ -107,6 +137,38 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     } catch (_) {
       // The picker stays empty rather than offering fabricated options;
       // an expense may always be saved uncategorised.
+    }
+  }
+
+  Future<void> _loadFinance(AppState state) async {
+    if (!FinanceAccess.canViewAccounts(state.userContext)) {
+      setState(() {
+        _financeLoading = false;
+        _financeError = 'You do not have permission to view expense accounts.';
+      });
+      return;
+    }
+    setState(() {
+      _financeLoading = true;
+      _financeError = null;
+    });
+    try {
+      final finance = await state.loadIspFinanceContext(refresh: true);
+      final accounts = await state.loadIspFinanceAccounts(refresh: true);
+      if (!mounted) return;
+      setState(() {
+        _finance = finance;
+        _accounts = accounts.where((a) => a.active).toList();
+        _financeLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _finance = null;
+        _financeLoading = false;
+        _financeError =
+            'Expense accounts or approval policy could not be loaded.';
+      });
     }
   }
 
@@ -132,13 +194,15 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   }
 
   Future<void> _submit() async {
-    if (_submitting || _frozen) return;
+    if (_submitting || !_canSave) return;
     final form = _formKey.currentState;
     if (form != null && !form.validate()) return;
     final draft = ExpenseDraft(
       id: widget.expense?.id,
       categoryId: _categoryId,
+      accountId: _accountId,
       amount: num.tryParse(_amountController.text.trim()) ?? 0,
+      amountText: _amountController.text,
       method: _method,
       spentAt: _spentAt,
       description: _descriptionController.text,
@@ -160,12 +224,15 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     setState(() {
       _submitting = false;
       _result = result;
+      if (result.state == ExpenseMutationState.alreadyPosted) {
+        _postedRefusal = true;
+      }
     });
   }
 
   Future<void> _void() async {
     final expense = widget.expense;
-    if (_submitting || expense == null || _frozen) return;
+    if (_submitting || expense == null || !_canVoid) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -213,7 +280,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   @override
   Widget build(BuildContext context) {
     return ModuleScaffold(
-      title: _isCreate ? 'Add expense' : 'Edit expense',
+      title: _isCreate
+          ? 'Add expense'
+          : (_frozen ? 'Expense detail' : 'Edit expense'),
       body: _result != null
           ? _buildResult(context, _result!)
           : _buildForm(context),
@@ -299,10 +368,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                   color: AppColors.red.withValues(alpha: .08),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
-                  'This expense is void, so it is read-only: voided rows '
-                  'stay in the books but can never be edited again.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.red),
+                child: Text(
+                  widget.expense?.isVoid == true
+                      ? 'This expense is void, so it is read-only: voided rows stay in the books but can never be edited again.'
+                      : 'This expense has already moved money and is read-only. To correct it, void it and record a new expense.',
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.red),
                 ),
               ),
               const SizedBox(height: 12),
@@ -318,13 +388,64 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 prefixText: '৳ ',
                 isDense: true,
               ),
-              validator: (raw) {
-                final value = num.tryParse((raw ?? '').trim());
-                if (value == null || value <= 0) {
-                  return 'Enter a valid amount.';
+              validator: (raw) => MoneyInput.positiveError(raw ?? ''),
+            ),
+            const SizedBox(height: 12),
+            if (_financeLoading) const LinearProgressIndicator(),
+            if (_financeError != null) ...[
+              Text(_financeError!),
+              TextButton(
+                onPressed: () => _loadFinance(AppScope.of(context)),
+                child: const Text('Retry accounts'),
+              ),
+            ],
+            if (_finance?.readOnly == true)
+              const Text('Subscription restricted: expenses are read-only.'),
+            DropdownButtonFormField<String>(
+              key: ValueKey(('expenseAccount', _accountId, _accounts.length)),
+              initialValue: _accountId,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: 'Payment account',
+                helperText: _finance?.approvalRequired == true
+                    ? 'Required for expense approval.'
+                    : 'Optional for direct expenses.',
+              ),
+              items: [
+                const DropdownMenuItem<String>(
+                  value: null,
+                  child: Text('No account'),
+                ),
+                for (final account in _accounts)
+                  DropdownMenuItem(
+                    value: account.id,
+                    child: Text(account.name),
+                  ),
+                if (_accountId != null &&
+                    !_accounts.any((a) => a.id == _accountId))
+                  DropdownMenuItem(
+                    value: _accountId,
+                    enabled: false,
+                    child: Text(
+                      '${widget.expense?.account.isNotEmpty == true ? widget.expense!.account : 'Current account'} (unavailable)',
+                    ),
+                  ),
+              ],
+              onChanged: _submitting || !_canSave
+                  ? null
+                  : (value) => setState(() => _accountId = value),
+              validator: (value) {
+                if (_frozen) return null;
+                if (_finance?.approvalRequired == true && value == null) {
+                  return 'Select a payment account.';
                 }
-                if (value > 999999999999.99) {
-                  return 'Amount is too large.';
+                if (value != null && !_accounts.any((a) => a.id == value)) {
+                  return 'Select an active payment account.';
+                }
+                if (!_isCreate &&
+                    widget.expense?.accountId != null &&
+                    value == null) {
+                  return 'Select an account; the current account cannot be removed.';
                 }
                 return null;
               },
@@ -457,17 +578,17 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 _submitting
                     ? (_isCreate ? 'Saving…' : 'Saving…')
                     : (_isCreate ? 'Record expense' : 'Save changes'),
-                onPressed: _submitting ? null : _submit,
+                onPressed: _submitting || !_canSave ? null : _submit,
               ),
-              if (widget.expense != null) ...[
-                const SizedBox(height: 10),
-                TextButton.icon(
-                  onPressed: _submitting ? null : _void,
-                  icon: const Icon(Icons.block_outlined, size: 18),
-                  label: const Text('Void expense'),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.red),
-                ),
-              ],
+            ],
+            if (_canVoid) ...[
+              const SizedBox(height: 10),
+              TextButton.icon(
+                onPressed: _submitting ? null : _void,
+                icon: const Icon(Icons.block_outlined, size: 18),
+                label: const Text('Void expense'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.red),
+              ),
             ],
             if (_submitting) ...[
               const SizedBox(height: 12),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/portal_models.dart';
 import '../../core/services/app_state.dart';
+import '../../core/services/profile_contract.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/async_panel.dart';
 import 'portal_screens.dart';
@@ -240,57 +241,62 @@ class _ProfileEditFormState extends State<ProfileEditForm> {
   Widget build(BuildContext context) => PortalPage(
     'Edit Profile',
     children: [
-      if (!AppScope.of(context).demoMode)
-        const ServiceState(
-          message: 'Profile changes must be requested from your ISP. Direct editing is unavailable.',
-        )
-      else
-        AsyncPanel(
-          load: AppScope.of(context).service.profile,
-          builder: (p) {
-            final initial = {
-              'Name': p.name,
-              'Phone': p.phone,
-              'Email': p.email,
-              'Address': p.address,
-            };
-            return InfoCard(
-              child: Form(
-                key: form,
-                child: Column(
-                  children: [
-                    for (final e in initial.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: TextFormField(
-                          initialValue: e.value,
-                          decoration: InputDecoration(labelText: e.key),
-                          validator: requiredValue,
-                          onChanged: (v) => values[e.key] = v,
-                        ),
+      const ServiceState(
+        message:
+            'You can update your name, phone, email and address. '
+            'Package, service status and billing are managed by your ISP.',
+      ),
+      AsyncPanel(
+        load: AppScope.of(context).service.profile,
+        builder: (p) {
+          final initial = {
+            'Name': p.name,
+            'Phone': p.phone,
+            'Email': p.email,
+            'Address': p.address,
+          };
+          return InfoCard(
+            child: Form(
+              key: form,
+              child: Column(
+                children: [
+                  for (final e in initial.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: TextFormField(
+                        initialValue: e.value,
+                        decoration: InputDecoration(labelText: e.key),
+                        validator: (v) => switch (e.key) {
+                          'Name' => profileNameError(v ?? ''),
+                          'Phone' => profilePhoneError(v ?? ''),
+                          'Email' => profileEmailError(v ?? ''),
+                          _ => profileAddressError(v ?? ''),
+                        },
+                        onChanged: (v) => values[e.key] = v,
                       ),
-                    RemoteActionButton(
-                      'Save',
-                      validate: () => form.currentState!.validate(),
-                      action: () => AppScope.of(context).service.updateProfile(
-                        ProfileUpdate(
-                          values['Name'] ?? p.name,
-                          values['Phone'] ?? p.phone,
-                          values['Email'] ?? p.email,
-                          values['Address'] ?? p.address,
-                        ),
-                      ),
-                      onSuccess: () {
-                        AppScope.of(context).invalidateDashboard();
-                        Navigator.pop(context);
-                      },
                     ),
-                  ],
-                ),
+                  RemoteActionButton(
+                    'Save',
+                    validate: () => form.currentState!.validate(),
+                    action: () => AppScope.of(context).service.updateProfile(
+                      ProfileUpdate(
+                        values['Name'] ?? p.name,
+                        values['Phone'] ?? p.phone,
+                        values['Email'] ?? p.email,
+                        values['Address'] ?? p.address,
+                      ),
+                    ),
+                    onSuccess: () {
+                      AppScope.of(context).invalidateDashboard();
+                      Navigator.pop(context);
+                    },
+                  ),
+                ],
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
+      ),
     ],
   );
 }
@@ -325,8 +331,12 @@ class _PasswordFormState extends State<PasswordForm> {
               TextFormField(
                 obscureText: true,
                 decoration: const InputDecoration(labelText: 'New password'),
-                validator: (v) =>
-                    (v?.length ?? 0) < 8 ? 'Use at least 8 characters' : null,
+                validator: (v) {
+                  final length = (v ?? '').length;
+                  return length < 6 || length > 72
+                      ? 'Use 6–72 characters (letters, digits or symbols).'
+                      : null;
+                },
                 onChanged: (v) => next = v,
               ),
               const SizedBox(height: 16),

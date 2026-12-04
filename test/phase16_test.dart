@@ -13,6 +13,7 @@ import 'package:apace_isp/core/services/snapshot_repository.dart';
 import 'package:apace_isp/core/services/tenant_session.dart';
 import 'package:apace_isp/core/widgets/async_panel.dart';
 import 'package:apace_isp/features/reports/platform_reports_screen.dart';
+import 'package:apace_isp/features/dashboard/platform_dashboard_screen.dart';
 import 'package:apace_isp/features/reports/report_screens.dart';
 import 'package:apace_isp/features/reports/reports_home_screen.dart';
 import 'package:apace_isp/navigation/app_navigation.dart';
@@ -167,7 +168,9 @@ class FakeReportSession extends UnconnectedPortalService
   FakeReportSession({UserContext? context})
     : _context = context ?? ispAdminContext();
 
-  final UserContext? _context;
+  UserContext? _context;
+
+  void updateContext(UserContext? value) => _context = value;
 
   IspCollectionReport? collection;
   IspDueReport? due;
@@ -1008,5 +1011,134 @@ void main() {
         await teardownState(tester, state);
       },
     );
+  });
+
+  group('16.6 platform dashboard', () {
+    testWidgets('Super Admin sees only mapped backend metrics and alerts', (
+      tester,
+    ) async {
+      final session = FakeReportSession(context: superAdminContext())
+        ..platform = platformFixture();
+      final state = stateWith(session);
+      await tester.pumpWidget(
+        screenHost(state, const PlatformDashboardScreen()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Total ISP tenants'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+      expect(find.text('Monthly recurring value'), findsOneWidget);
+      expect(
+        find.text('48,000'),
+        findsNothing,
+      ); // No client-side money inference.
+      expect(find.text('Fixture ISP'), findsOneWidget);
+      expect(find.text('2 failed'), findsOneWidget);
+      expect(session.platformLoads, 1);
+      expect(find.text('Recent registrations'), findsNothing);
+      state.dispose();
+    });
+
+    testWidgets('ISP role is denied before platform data load', (tester) async {
+      final session = FakeReportSession(context: ispAdminContext())
+        ..platform = platformFixture();
+      final state = stateWith(session);
+      await tester.pumpWidget(
+        screenHost(state, const PlatformDashboardScreen()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('You do not have permission to view the platform dashboard.'),
+        findsOneWidget,
+      );
+      expect(session.platformLoads, 0);
+      state.dispose();
+    });
+
+    testWidgets('unavailable data has a clear retry state, never zero tiles', (
+      tester,
+    ) async {
+      final session = FakeReportSession(context: superAdminContext());
+      final state = stateWith(session);
+      await tester.pumpWidget(
+        screenHost(state, const PlatformDashboardScreen()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('not connected'), findsOneWidget);
+      expect(find.text('0'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+      state.dispose();
+    });
+
+    testWidgets('loading and backend error states are presented', (
+      tester,
+    ) async {
+      final session = FakeReportSession(context: superAdminContext())
+        ..platform = platformFixture()
+        ..gate = Completer<void>();
+      final state = stateWith(session);
+      await tester.pumpWidget(
+        screenHost(state, const PlatformDashboardScreen()),
+      );
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+      session.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Total ISP tenants'), findsOneWidget);
+      state.dispose();
+    });
+
+    testWidgets('dashboard tiles fit narrow phone layouts', (tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final session = FakeReportSession(context: superAdminContext())
+        ..platform = platformFixture();
+      final state = stateWith(session);
+      await tester.pumpWidget(
+        screenHost(state, const PlatformDashboardScreen()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Total ISP tenants'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      state.dispose();
+    });
+
+    testWidgets('retry clears cached platform dashboard failure', (
+      tester,
+    ) async {
+      final session = FakeReportSession(context: superAdminContext());
+      final state = stateWith(session);
+      await tester.pumpWidget(
+        screenHost(state, const PlatformDashboardScreen()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Retry'), findsOneWidget);
+      expect(session.platformLoads, 1);
+
+      session.platform = platformFixture();
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(session.platformLoads, 2);
+      expect(find.text('Total ISP tenants'), findsOneWidget);
+      state.dispose();
+    });
+
+    test('role change invalidates cached platform dashboard data', () async {
+      final session = FakeReportSession(context: superAdminContext())
+        ..platform = platformFixture();
+      final state = stateWith(session);
+      await state.loadPlatformReportOverview();
+      session.updateContext(superAdminStaffContext());
+      await state.loadPlatformReportOverview();
+      expect(session.platformLoads, 2);
+      state.dispose();
+    });
   });
 }

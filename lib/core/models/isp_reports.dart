@@ -4,6 +4,94 @@ import '../utils/format.dart';
 import 'isp_staff.dart';
 import 'user_context.dart';
 
+/// The additive finance report RPCs do not return an `ok` flag. Reject
+/// incomplete envelopes rather than presenting missing financial data as zero.
+num _requiredReportNumber(Map<String, dynamic> json, String key) {
+  final value = num.tryParse('${json[key]}');
+  if (value == null || !value.isFinite) {
+    throw FormatException('Missing report field: $key');
+  }
+  return value;
+}
+
+class IspReportsOverview {
+  IspReportsOverview.fromEnvelope(Map<String, dynamic> json)
+    : values = Map.unmodifiable({
+        for (final key in keys) key: _requiredReportNumber(json, key),
+      }),
+      successRate = json['collection_success_rate'] == null
+          ? null
+          : _requiredReportNumber(json, 'collection_success_rate');
+
+  static const keys = [
+    'collection_total',
+    'collection_total_count',
+    'collection_today',
+    'collection_month',
+    'total_due',
+    'overdue_amount',
+    'paid_customers',
+    'unpaid_customers',
+    'active_customers',
+    'expired_customers',
+    'customers_total',
+    'range_collected',
+    'range_collected_count',
+    'range_failed',
+    'range_failed_count',
+  ];
+  final Map<String, num> values;
+  final num? successRate;
+}
+
+enum CollectionPageSort { createdAt, amount, customer }
+
+class IspCollectionPageQuery {
+  const IspCollectionPageQuery({
+    required this.range,
+    this.search = '',
+    this.offset = 0,
+    this.limit = 50,
+    this.sort = CollectionPageSort.createdAt,
+    this.ascending = false,
+  });
+  final IspReportRange range;
+  final String search;
+  final int offset;
+  final int limit;
+  final CollectionPageSort sort;
+  final bool ascending;
+  int get safeOffset => offset < 0 ? 0 : offset;
+  int get safeLimit => limit.clamp(1, 200);
+  String get sortValue => switch (sort) {
+    CollectionPageSort.createdAt => 'created_at',
+    CollectionPageSort.amount => 'amount',
+    CollectionPageSort.customer => 'customer',
+  };
+  Object get cacheKey =>
+      (range, search.trim(), safeOffset, safeLimit, sort, ascending);
+}
+
+class IspCollectionPage {
+  IspCollectionPage.fromEnvelope(Map<String, dynamic> json)
+    : total = _requiredReportNumber(json, 'total'),
+      count = _requiredReportNumber(json, 'count').toInt(),
+      rowsTotal = _requiredReportNumber(json, 'rows_total').toInt(),
+      offset = _requiredReportNumber(json, 'offset').toInt(),
+      limit = _requiredReportNumber(json, 'limit').toInt(),
+      rows = (json['rows'] as List)
+          .map(
+            (row) => IspCollectionRow.fromJson(
+              Map<String, dynamic>.from(row as Map),
+            ),
+          )
+          .toList();
+  final num total;
+  final int count, rowsTotal, offset, limit;
+  final List<IspCollectionRow> rows;
+  bool get hasMore => rows.isNotEmpty && offset + rows.length < rowsTotal;
+}
+
 /// Which tenant report a screen, cache entry or service call belongs to.
 ///
 /// The kind is the AppState cache key (together with the range/filter) and

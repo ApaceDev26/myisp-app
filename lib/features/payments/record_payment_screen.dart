@@ -1,3 +1,5 @@
+import '../../core/models/money_input.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/localization/app_strings.dart';
@@ -8,6 +10,8 @@ import '../../core/services/app_state.dart';
 import '../../core/services/portal_service.dart';
 import '../../core/widgets/async_panel.dart';
 import '../../core/widgets/components.dart';
+import '../customers/customer_detail_screen.dart';
+import '../customers/customer_form_screen.dart';
 
 /// Manual collection form for ONE tenant invoice.
 ///
@@ -115,6 +119,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         invoiceId: widget.invoiceId,
         customerId: detail.invoice.customerId,
         amount: parsed,
+        amountText: _amountController.text,
         method: _method,
         transactionId: _referenceController.text,
         paidAt: _paidAt,
@@ -131,6 +136,48 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       _submittedAmount = parsed;
       _result = result;
     });
+    if (result.state == RecordPaymentState.phoneInUse) {
+      await _showPhoneConflict(detail.invoice.customerId, result);
+    }
+  }
+
+  /// Popup naming the customer who now uses this mobile number.
+  Future<void> _showPhoneConflict(
+    String customerId,
+    RecordPaymentResult result,
+  ) async {
+    final holderId = result.holderCustomerId;
+    final navigator = Navigator.of(context);
+    final target = await showDialog<Widget>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          AppStrings.text(dialogContext, 'Change the mobile number first'),
+        ),
+        content: Text(AppStrings.text(dialogContext, result.message)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(AppStrings.text(dialogContext, 'Close')),
+          ),
+          if (holderId != null)
+            TextButton(
+              onPressed: () => Navigator.of(
+                dialogContext,
+              ).pop(CustomerDetailScreen(customerId: holderId)),
+              child: Text('View customer ${result.holderCustomerCode ?? ''}'),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.of(
+              dialogContext,
+            ).pop(CustomerFormScreen(customerId: customerId)),
+            child: Text(AppStrings.text(dialogContext, 'Change number')),
+          ),
+        ],
+      ),
+    );
+    if (target == null || !mounted) return;
+    await navigator.push(MaterialPageRoute<void>(builder: (_) => target));
   }
 
   /// A failed/ conflicting attempt returns to the form with a FRESH
@@ -297,7 +344,11 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   // -------------------------------------------------------------- form
   Widget _buildForm(BuildContext context, IspInvoiceDetail detail) {
     final invoice = detail.invoice;
-    final remainingCents = RecordPaymentRules.centsOf(invoice.remaining) ?? 0;
+    final totalCents = RecordPaymentRules.centsOf(invoice.amount);
+    final paidCents = RecordPaymentRules.centsOf(invoice.paidAmount);
+    final remainingCents = totalCents == null || paidCents == null
+        ? null
+        : totalCents - paidCents;
     return Form(
       key: _formKey,
       child: PageBody(
@@ -335,11 +386,16 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
               isDense: true,
             ),
             validator: (raw) {
-              final value = num.tryParse((raw ?? '').trim());
-              if (value == null) return 'Enter a valid payment amount.';
-              final amountError = RecordPaymentRules.amountError(value);
+              final signed = MoneyInput.cents(raw ?? '', signed: true);
+              if (signed != null && signed <= 0) {
+                return 'Payment amount must be greater than zero.';
+              }
+              final amountError = MoneyInput.positiveError(raw ?? '');
               if (amountError != null) return amountError;
-              final cents = RecordPaymentRules.centsOf(value)!;
+              final cents = MoneyInput.cents(raw ?? '')!;
+              if (remainingCents == null) {
+                return 'Invoice amount is invalid. Refresh and try again.';
+              }
               if (cents > remainingCents) {
                 return 'Amount exceeds the remaining due of '
                     '${RecordPaymentRules.moneyOf(remainingCents)}.';

@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+ runtime notification permission; the app asks only from
+         the explicit "Enable notifications" action. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:label="My ISP"
         android:name="${applicationName}"
@@ -24,6 +27,14 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Auth callbacks only: myisp://auth/{recovery,invite,confirm}.
+                 The payload is validated by AuthLinkParser before the SDK. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="myisp" android:host="auth"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

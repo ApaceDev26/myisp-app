@@ -207,6 +207,22 @@ void main() {
     await h.client.dispose();
   });
 
+  test(
+    '2b. Dashboard staff without support.view do not read ticket rows',
+    () async {
+      final h = Harness()
+        ..role = 'isp_employee'
+        ..permissions = const ['dashboard.view'];
+      await h.login();
+
+      final snapshot = await h.api.loadIspDashboard();
+
+      expect(snapshot.openTickets, isNull);
+      expect(tableReads(h, tables: const ['support_tickets']), isEmpty);
+      await h.client.dispose();
+    },
+  );
+
   test('3. ISP Employee without the permission stays denied', () async {
     final h = Harness()..role = 'isp_employee'; // backend grants nothing
     await h.login();

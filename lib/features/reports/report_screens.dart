@@ -14,6 +14,7 @@ import '../billing/isp_invoice_detail_screen.dart';
 import '../customers/customer_detail_screen.dart';
 import '../payments/isp_payment_detail_screen.dart';
 import 'reports_home_screen.dart';
+import 'collection_page_screen.dart';
 
 // ---------------------------------------------------------------------------
 // Shared presentation building blocks. Charts are ALWAYS derived from real
@@ -534,6 +535,11 @@ class CollectionReportScreen extends StatelessWidget {
                 ),
               ),
             SectionTitle('Payments (${report.rowsTotal})'),
+            TextButton.icon(
+              onPressed: () => openPage(context, const CollectionPageScreen()),
+              icon: const Icon(Icons.list_alt),
+              label: const Text('View all payments'),
+            ),
             if (report.rows.isEmpty)
               const _EmptyNote('No payments were received in this range.')
             else

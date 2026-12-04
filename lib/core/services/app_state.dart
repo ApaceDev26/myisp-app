@@ -18,19 +18,35 @@ import '../models/isp_reports.dart';
 import '../models/isp_staff.dart';
 import '../models/models.dart';
 import '../models/user_context.dart';
+import 'auth/auth_link.dart';
 import 'customer_repository.dart';
 import 'portal_service.dart';
+import 'push/push_coordinator.dart';
+import 'push/push_messaging.dart';
 import 'snapshot_repository.dart';
+import 'supabase_portal_service.dart';
 import '../models/portal_models.dart';
 
 class AppState extends ChangeNotifier {
-  AppState(this.repository, {this.demoMode = false, PortalService? service})
-    : service = service ?? UnconnectedPortalService(),
-      tickets = List.of(repository.tickets) {
+  AppState(
+    this.repository, {
+    this.demoMode = false,
+    PortalService? service,
+    PushCoordinator? push,
+    this.pendingAuthLink,
+  }) : service = service ?? UnconnectedPortalService(),
+       push =
+           push ?? PushCoordinator(messaging: const UnavailablePushMessaging()),
+       tickets = List.of(repository.tickets) {
     if (this.service is TenantSession) {
       _sessionSubscription = (this.service as TenantSession).sessionChanges
           .listen((signed) {
-            if (!signed && !_disposed) _clearCustomer();
+            if (!signed && !_disposed) {
+              // Session invalidation (expiry/revocation): remove the device
+              // token while any valid credentials remain, then drop caches.
+              unawaited(_endPushSession());
+              _clearCustomer();
+            }
           });
     }
   }
@@ -61,6 +77,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       signedIn = await tenantSession!.restore();
+      if (signedIn) _startPush();
     } catch (e) {
       signedIn = false;
       startupError = e is PortalFailure
@@ -73,15 +90,25 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> selectTenant(String code) async {
+    await _endPushSession();
     _clearCustomer();
     await tenantSession!.discover(code);
     notifyListeners();
   }
 
   Future<void> changeIsp() async {
+    await _endPushSession();
     _clearCustomer();
     await tenantSession!.changeTenant();
     notifyListeners();
+  }
+
+  Future<void> _endPushSession() async {
+    if (demoMode || !_pushStarted) return;
+    _pushStarted = false;
+    try {
+      await push.endSession();
+    } catch (_) {}
   }
 
   void _clearCustomer() {
@@ -118,6 +145,7 @@ class AppState extends ChangeNotifier {
     _pnlFuture = null;
     _reportKeys.clear();
     _reportFutures.clear();
+    _financeReportFutures.clear();
     _platformReportFuture = null;
     reportRange = IspReportRange.thisMonth();
     requestedPackage = null;
@@ -130,6 +158,14 @@ class AppState extends ChangeNotifier {
 
   final bool demoMode;
   final PortalService service;
+
+  /// Push lifecycle for the active session. Always present; a build without
+  /// Firebase configuration gets the fail-closed adapter.
+  final PushCoordinator push;
+
+  /// Auth callback delivered before the widget tree existed (cold start).
+  AuthLink? pendingAuthLink;
+  bool _pushStarted = false;
   String language = 'en';
   int _generation = 0;
   bool _disposed = false;
@@ -138,6 +174,7 @@ class AppState extends ChangeNotifier {
     _sessionSubscription?.cancel();
     _disposed = true;
     _generation++;
+    push.dispose();
     super.dispose();
   }
 
@@ -644,12 +681,31 @@ class AppState extends ChangeNotifier {
     reportRange = range;
     _reportKeys.clear();
     _reportFutures.clear();
+    _financeReportFutures.clear();
     reportsRevision++;
     notifyListeners();
   }
 
   final Map<IspReportKind, Object?> _reportKeys = {};
   final Map<IspReportKind, Future<Object?>> _reportFutures = {};
+  final Map<Object, Future<Object>> _financeReportFutures = {};
+
+  Future<IspReportsOverview> loadIspReportsOverview(IspReportRange range) =>
+      (_financeReportFutures[(
+            'overview',
+            range,
+            IspReportRange.localToday(),
+          )] ??= service.loadIspReportsOverview(
+            range,
+          ))
+          as Future<IspReportsOverview>;
+
+  Future<IspCollectionPage> loadIspCollectionPage(
+    IspCollectionPageQuery query,
+  ) =>
+      (_financeReportFutures[('collectionPage', query.cacheKey)] ??= service
+              .loadIspCollectionPage(query))
+          as Future<IspCollectionPage>;
 
   Future<T> _loadReport<T>(
     IspReportKind kind,
@@ -745,6 +801,7 @@ class AppState extends ChangeNotifier {
   /// Drops ONE report's cached load (its error included) and notifies, so
   /// the screen's retry action refetches instead of replaying the failure.
   void invalidateReport(IspReportKind kind) {
+    _financeReportFutures.clear();
     _reportKeys.remove(kind);
     _reportFutures.remove(kind);
     reportsRevision++;
@@ -756,6 +813,7 @@ class AppState extends ChangeNotifier {
   void invalidateReportsState() {
     _reportKeys.clear();
     _reportFutures.clear();
+    _financeReportFutures.clear();
     reportsRevision++;
     notifyListeners();
   }
@@ -764,11 +822,19 @@ class AppState extends ChangeNotifier {
   // range-scoped and never tenant-scoped — same shell-rebuild contract as
   // the tenant reports above.
   Future<PlatformReportOverview>? _platformReportFuture;
+  String? _platformReportIdentity;
 
   Future<PlatformReportOverview> loadPlatformReportOverview({
     bool refresh = false,
   }) {
-    if (refresh) _platformReportFuture = null;
+    final context = userContext;
+    final identity = context == null
+        ? null
+        : '${context.userId}|${context.role.value}|${(context.permissions.toList()..sort()).join(',')}';
+    if (refresh || identity != _platformReportIdentity) {
+      _platformReportFuture = null;
+      _platformReportIdentity = identity;
+    }
     return _platformReportFuture ??= service.loadPlatformReportOverview();
   }
 
@@ -776,6 +842,7 @@ class AppState extends ChangeNotifier {
   /// screen's retry action refetches instead of replaying the failure.
   void invalidatePlatformReport() {
     _platformReportFuture = null;
+    _platformReportIdentity = null;
     notifyListeners();
   }
 
@@ -784,6 +851,7 @@ class AppState extends ChangeNotifier {
   void _clearReportCaches() {
     _reportKeys.clear();
     _reportFutures.clear();
+    _financeReportFutures.clear();
     reportsRevision++;
   }
 
@@ -930,7 +998,69 @@ class AppState extends ChangeNotifier {
     await service.authenticate(identity, password);
     if (_disposed || generation != _generation) return;
     signedIn = true;
+    _startPush();
     notifyListeners();
+  }
+
+  Future<void> requestLoginOtp(String phone) => service.requestLoginOtp(phone);
+
+  Future<void> requestPhoneChange(String phone) =>
+      service.requestPhoneChange(phone);
+
+  Future<void> confirmPhoneChange(String code) =>
+      service.confirmPhoneChange(code);
+
+  Future<void> authenticateWithOtp(String phone, String code) async {
+    final generation = _generation;
+    await service.authenticateWithOtp(phone, code);
+    if (_disposed || generation != _generation) return;
+    signedIn = true;
+    _startPush();
+    notifyListeners();
+  }
+
+  /// Completes a recovery/invite link through the authenticated service. No
+  /// success is reported unless a real session was established.
+  Future<AuthLinkResult> completeAuthLink(AuthLink link) async {
+    final consumer = service is AuthLinkConsumer
+        ? service as AuthLinkConsumer
+        : null;
+    if (consumer == null) return AuthLinkResult.unsupported;
+    final result = await consumer.completeAuthLink(link);
+    if (result == AuthLinkResult.recovered ||
+        result == AuthLinkResult.signedIn) {
+      signedIn = true;
+      _startPush();
+      notifyListeners();
+    }
+    return result;
+  }
+
+  /// After the recovery screen sets a new password, re-resolve the normal
+  /// tenant/platform context so the app lands in the right workspace.
+  Future<void> completePasswordRecovery() async {
+    if (tenantSession == null) return;
+    signedIn = await tenantSession!.restore();
+    if (signedIn) _startPush();
+    notifyListeners();
+  }
+
+  Future<String?> currentAccessToken() async {
+    final sessionService = service;
+    return sessionService is SupabasePortalService
+        ? sessionService.accessToken()
+        : null;
+  }
+
+  void _startPush() {
+    final context = userContext;
+    if (context == null) return;
+    _pushStarted = true;
+    push.beginSession(
+      context: context,
+      demo: demoMode,
+      accessToken: currentAccessToken,
+    );
   }
 
   void signIn() {
@@ -973,6 +1103,7 @@ class AppState extends ChangeNotifier {
     _pnlFuture = null;
     _reportKeys.clear();
     _reportFutures.clear();
+    _financeReportFutures.clear();
     _platformReportFuture = null;
     reportRange = IspReportRange.thisMonth();
     requestedPackage = null;
@@ -982,6 +1113,8 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
     if (!demoMode) {
+      // Remove this device token while the session is still authentic.
+      await _endPushSession();
       try {
         await service.signOut();
       } catch (_) {

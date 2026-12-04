@@ -1,0 +1,17 @@
+{
+  "config": {
+    "status": "BLOCKED",
+    "reason": "APPROVED_STAGING_CONFIG_UNAVAILABLE"
+  },
+  "hostedRequests": 0,
+  "phoneLaunch": "NOT_RUN",
+  "missingCompileVariables": [
+    "SUPABASE_URL",
+    "SUPABASE_PUBLISHABLE_KEY"
+  ],
+  "migrationCount": 32,
+  "rpcCount": 13,
+  "signatureDrift": [
+    "tenant_income_save"
+  ]
+}

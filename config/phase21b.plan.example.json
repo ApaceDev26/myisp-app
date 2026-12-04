@@ -1,0 +1,11 @@
+{
+  "approved": false,
+  "fixturesApproved": false,
+  "deployedReadBodiesAndDependenciesReviewed": false,
+  "reviewReference": "",
+  "expectedTenantId": "REPLACE_WITH_SYNTHETIC_TENANT_ID",
+  "cases": [
+    {"rpc": "tenant_finance_accounts", "params": {"p_include_archived": false}, "expect": "allow", "equals": {"accounts": []}}
+  ],
+  "note": "Placeholder only. Empty accounts is NOT isolation evidence. Replace with exact approved synthetic fixture rows. Use one existing QA identity per invocation. Review current_tenant_id and every called function/dependency before approval. Never store tokens here."
+}
