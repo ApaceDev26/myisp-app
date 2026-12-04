@@ -3,8 +3,7 @@
 #   APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8   (App Store Connect API key, .p8 text)
 #   APPLE_TEAM_ID                                           (10-character Team ID)
 #   (optional) GOOGLE_SERVICE_INFO_PLIST_B64                (base64 of GoogleService-Info.plist, for push)
-#   Plus the app's own build settings, if your Android build uses --dart-define values:
-#   APP_DART_DEFINES                                        (e.g. "--dart-define=SUPABASE_URL=... --dart-define=...")
+#   APP_DART_DEFINES_JSON                                   (full text of config/supabase.production-v2.local.json)
 name: iOS TestFlight
 on:
   workflow_dispatch:
@@ -39,9 +38,10 @@ jobs:
           KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
-          DEFINES: ${{ secrets.APP_DART_DEFINES }}
+          DEFINES_JSON: ${{ secrets.APP_DART_DEFINES_JSON }}
         run: |
-          flutter build ios --release --no-codesign $DEFINES
+          printf '%s' "$DEFINES_JSON" > "$RUNNER_TEMP/defines.json"
+          flutter build ios --release --no-codesign --dart-define-from-file="$RUNNER_TEMP/defines.json"
           cd ios
           cat > ExportOptions.plist <<PL
           <?xml version="1.0" encoding="UTF-8"?>
