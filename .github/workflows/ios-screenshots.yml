@@ -1,0 +1,63 @@
+# Takes App Store screenshots of the real app on iOS simulators (iPhone 6.9" and iPad 13").
+# Uses the same secret as the TestFlight build: APP_DART_DEFINES_JSON.
+name: iOS Screenshots
+on:
+  workflow_dispatch:
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iphone
+            pattern: 'iPhone 1[0-9] Pro Max'
+          - name: ipad
+            pattern: 'iPad Pro 13-inch'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Add integration_test
+        run: |
+          flutter pub add --dev 'integration_test:{"sdk":"flutter"}'
+      - name: Pick and boot simulator
+        id: sim
+        run: |
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -40
+          UDID=$(xcrun simctl list devices available | grep -E "${{ matrix.pattern }}" | tail -1 | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')
+          echo "UDID=$UDID"
+          [ -n "$UDID" ] || { echo "no matching simulator"; exit 1; }
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3 || true
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Take screenshots
+        env:
+          DEFINES_JSON: ${{ secrets.APP_DART_DEFINES_JSON }}
+          SIM_UDID: ${{ steps.sim.outputs.udid }}
+          SHOT_DIR: ${{ github.workspace }}/screenshots
+        run: |
+          printf '%s' "$DEFINES_JSON" > "$RUNNER_TEMP/defines.json"
+          flutter drive \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/store_screenshots_test.dart \
+            -d "$SIM_UDID" \
+            --dart-define-from-file="$RUNNER_TEMP/defines.json"
+      - name: Screenshot sizes
+        if: always()
+        run: |
+          ls -la screenshots || true
+          for f in screenshots/*.png; do sips -g pixelWidth -g pixelHeight "$f" | tr '\n' ' '; echo "$f"; done || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.name }}
+          path: screenshots/*.png
