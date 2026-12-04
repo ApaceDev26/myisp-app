@@ -60,10 +60,7 @@ jobs:
           PL
           xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release \
             -archivePath build/Runner.xcarchive archive \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/private_keys/AuthKey_${KEY_ID}.p8 \
-            -authenticationKeyID ${KEY_ID} -authenticationKeyIssuerID ${ISSUER} \
-            DEVELOPMENT_TEAM=${TEAM} CODE_SIGN_STYLE=Automatic
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           xcodebuild -exportArchive -archivePath build/Runner.xcarchive \
             -exportPath build/ipa -exportOptionsPlist ExportOptions.plist \
             -allowProvisioningUpdates \
