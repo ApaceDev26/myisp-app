@@ -27,7 +27,7 @@ jobs:
           cache: true
       - name: Add integration_test
         run: |
-          flutter pub add --dev 'integration_test:{"sdk":"flutter"}'
+          flutter pub add 'dev:integration_test:{"sdk":"flutter"}'
       - name: Pick and boot simulator
         id: sim
         run: |
