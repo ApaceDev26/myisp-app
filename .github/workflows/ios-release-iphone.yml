@@ -1,0 +1,84 @@
+# Builds the iOS app on a GitHub macOS runner, signs it, and uploads it to TestFlight.
+# Secrets (Settings > Secrets and variables > Actions):
+#   APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8   (App Store Connect API key, .p8 text)
+#   APPLE_TEAM_ID                                           (10-character Team ID)
+#   (optional) GOOGLE_SERVICE_INFO_PLIST_B64                (base64 of GoogleService-Info.plist, for push)
+#   APP_DART_DEFINES_JSON                                   (full text of config/supabase.production-v2.local.json)
+name: iOS Release iPhone
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: xcodebuild -version
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Optional Firebase config
+        env:
+          B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          if [ -n "$B64" ]; then echo "$B64" | base64 --decode > ios/Runner/GoogleService-Info.plist; fi
+      - name: Dependencies
+        run: flutter pub get
+      - name: iPhone only and export-compliance flag
+        run: |
+          sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/' ios/Runner.xcodeproj/project.pbxproj
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/Runner/Info.plist || true
+          grep -c "TARGETED_DEVICE_FAMILY = 1;" ios/Runner.xcodeproj/project.pbxproj
+      - name: App Store Connect API key
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          mkdir -p ~/private_keys ~/.appstoreconnect/private_keys
+          printf '%s' "$KEY_P8" > ~/private_keys/AuthKey_${KEY_ID}.p8
+          cp ~/private_keys/AuthKey_${KEY_ID}.p8 ~/.appstoreconnect/private_keys/
+      - name: Build signed IPA (automatic signing)
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          DEFINES_JSON: ${{ secrets.APP_DART_DEFINES_JSON }}
+        run: |
+          printf '%s' "$DEFINES_JSON" > "$RUNNER_TEMP/defines.json"
+          flutter build ios --release --no-codesign --build-number=$((100 + GITHUB_RUN_NUMBER)) --dart-define-from-file="$RUNNER_TEMP/defines.json"
+          cd ios
+          cat > ExportOptions.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>${TEAM}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PL
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release \
+            -archivePath build/Runner.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          xcodebuild -exportArchive -archivePath build/Runner.xcarchive \
+            -exportPath build/ipa -exportOptionsPlist ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${KEY_ID}.p8 \
+            -authenticationKeyID ${KEY_ID} -authenticationKeyIssuerID ${ISSUER}
+      - name: Upload to TestFlight
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: |
+          xcrun altool --upload-app --type ios -f ios/build/ipa/*.ipa \
+            --apiKey ${KEY_ID} --apiIssuer ${ISSUER}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: ios/build/ipa/*.ipa
